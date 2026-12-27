@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>R Medical Stores — Online PWA Pharmacy POS</title>
+
+  <!-- PWA & Mobile App Meta Tags -->
+  <meta name="theme-color" content="#047857" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="R Medical" />
+
+  <!-- Inline Emerald R+ SVG Icon for Favicon & Apple Touch Icon -->
+  <link id="pwa-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23047857'/%3E%3Ctext x='20' y='88' font-family='Arial,sans-serif' font-weight='900' font-size='72' fill='white'%3ER%3C/text%3E%3Cpath d='M92 34v32M76 50h32' stroke='%236ee7b7' stroke-width='12' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23047857'/%3E%3Ctext x='20' y='88' font-family='Arial,sans-serif' font-weight='900' font-size='72' fill='white'%3ER%3C/text%3E%3Cpath d='M92 34v32M76 50h32' stroke='%236ee7b7' stroke-width='12' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link id="pwa-manifest" rel="manifest" href="" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Universal Barcode & QR Code Scanner Library (html5-qrcode) -->
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+
+  <style>
+    /* Embedded base styles so UI stays clean even if offline */
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .app-shell { max-width: 480px; width: 100%; min-height: 100vh; background: #f8fafc; position: relative; }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .sheet-animate { animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    /* html5-qrcode video container polish */
+    #qr-reader { width: 100%; border: none !important; background: #000; }
+    #qr-reader video { width: 100% !important; height: 240px !important; object-fit: cover !important; border-radius: 12px; }
+    #qr-reader__dashboard, #qr-reader__header_message { display: none !important; }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        background: #fff !important;
+        color: #000 !important;
+        padding: 10px !important;
+        z-index: 99999 !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center antialiased">
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[80] w-[92%] max-w-[440px] flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <!-- Mobile App Shell -->
+  <div class="app-shell shadow-2xl flex flex-col overflow-x-hidden no-print">
+
+    <!-- =================================================================== -->
+    <!-- STICKY TOP HEADER WITH ONLINE/CAMERA STATUS & PWA INSTALL BUTTON    -->
+    <!-- =================================================================== -->
+    <header class="sticky top-0 z-30 bg-emerald-700 text-white px-3.5 py-2.5 shadow-md">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-white text-emerald-700 font-black text-base flex items-center justify-center shadow-inner shrink-0">
+            R+
+          </div>
+          <div class="min-w-0">
+            <h1 id="hdr-store-name" class="text-sm sm:text-base font-extrabold tracking-tight truncate leading-tight">R Medical Stores</h1>
+            <div class="flex items-center gap-1.5 text-[10px] text-emerald-100 mt-0.5 flex-wrap">
+              <span id="net-badge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-800/80 font-semibold">
+                <span id="net-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
+                <span id="net-text">Online</span>
+              </span>
+              <span id="cam-badge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-800/80 font-semibold">
+                HTTPS Cam
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="hdr-install-btn" onclick="triggerPWAInstall()" class="hidden h-9 px-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold shadow transition">
+            Install
+          </button>
+          <button onclick="openScanner('pos')" class="h-10 px-3 rounded-xl bg-emerald-900/80 hover:bg-emerald-950 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+            <span>Scan</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- MAIN SCROLLABLE WORKSPACE                                           -->
+    <!-- =================================================================== -->
+    <main class="flex-1 pb-36">
+
+      <!-- ================================================================= -->
+      <!-- TAB 1: POS COUNTER BILLING                                        -->
+      <!-- ================================================================= -->
+      <section id="tab-pos" class="tab-view">
+        <div class="sticky top-[56px] z-20 bg-slate-50/95 backdrop-blur-sm px-3 py-2.5 border-b border-slate-200">
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <input type="text" id="pos-search" oninput="renderPOSList()" placeholder="Search Brand, Salt, Batch, Barcode..." class="w-full h-11 pl-9 pr-8 text-sm font-medium bg-white border-2 border-slate-300 focus:border-emerald-600 rounded-xl outline-none" />
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <button id="pos-clear-btn" onclick="clearPOSSearch()" class="hidden absolute right-2 top-2.5 w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center">&times;</button>
+            </div>
+            <button onclick="openScanner('pos')" class="h-11 w-12 shrink-0 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white flex items-center justify-center shadow" aria-label="Scan Barcode">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5 mt-2 overflow-x-auto no-scrollbar text-[11px]">
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold whitespace-nowrap">FEFO Active</span>
+            <button onclick="quickSearchPOS('Augmentin')" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold whitespace-nowrap">Augmentin (0 Stock)</button>
+            <button onclick="quickSearchPOS('Dolo')" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold whitespace-nowrap">Dolo 650</button>
+            <button onclick="quickSearchPOS('Cosvate')" class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold whitespace-nowrap">Expired Block</button>
+          </div>
+        </div>
+        <div id="pos-medicine-list" class="p-3 space-y-2.5"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 2: STOCK & MEDICINE MASTER                                    -->
+      <!-- ================================================================= -->
+      <section id="tab-stock" class="tab-view hidden p-3 space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200">
+            <div class="text-[11px] font-bold uppercase text-slate-500">Stock Value (PTR)</div>
+            <div id="stk-kpi-ptr" class="text-lg font-extrabold font-mono text-slate-900 mt-0.5 tabular-nums">₹0.00</div>
+          </div>
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200">
+            <div class="text-[11px] font-bold uppercase text-emerald-700">Stock Value (MRP)</div>
+            <div id="stk-kpi-mrp" class="text-lg font-extrabold font-mono text-emerald-700 mt-0.5 tabular-nums">₹0.00</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="text" id="stock-search" oninput="renderStockList()" placeholder="Filter brand, salt, barcode, rack..." class="flex-1 h-11 px-3.5 text-sm bg-white border border-slate-300 rounded-xl outline-none" />
+          <button onclick="openMedicineModal(null)" class="h-11 px-3.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shadow whitespace-nowrap">+ Medicine</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button onclick="setStockFilter('all')" data-sf="all" class="sf-btn h-9 px-3.5 rounded-full text-xs font-bold whitespace-nowrap bg-slate-900 text-white">All</button>
+          <button onclick="setStockFilter('low')" data-sf="low" class="sf-btn h-9 px-3.5 rounded-full text-xs font-bold whitespace-nowrap bg-white border border-slate-300 text-slate-700">Low Stock</button>
+          <button onclick="setStockFilter('near')" data-sf="near" class="sf-btn h-9 px-3.5 rounded-full text-xs font-bold whitespace-nowrap bg-white border border-slate-300 text-slate-700">Near Expiry</button>
+          <button onclick="setStockFilter('expired')" data-sf="expired" class="sf-btn h-9 px-3.5 rounded-full text-xs font-bold whitespace-nowrap bg-white border border-slate-300 text-slate-700">Expired</button>
+        </div>
+
+        <div id="stock-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 3: PURCHASE ENTRY WITH SCAN-TO-LINK                           -->
+      <!-- ================================================================= -->
+      <section id="tab-purchase" class="tab-view hidden p-3 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Purchase Entry (Stock In)</h2>
+              <p class="text-xs text-slate-500">Scan strip barcode to auto-fill or link</p>
+            </div>
+            <button type="button" onclick="openScanner('purchase')" class="h-11 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+              <span>Scan Strip</span>
+            </button>
+          </div>
+
+          <!-- Inline Unlinked Barcode Prompt (Shown when scanning an unlinked barcode in Purchase) -->
+          <div id="pur-unlinked-banner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-xl p-3 space-y-2">
+            <div class="text-xs font-extrabold text-amber-950">
+              Unlinked Barcode Detected: <span id="pur-unlinked-code" class="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-300"></span>
+            </div>
+            <p class="text-[11px] text-amber-900">Select a medicine below to permanently link this barcode on save, or create a new medicine:</p>
+            <button type="button" onclick="openNewMedFromPurchaseBarcode()" class="h-9 px-3 rounded-lg bg-amber-600 text-white text-xs font-extrabold">
+              + Create New Medicine with this Barcode
+            </button>
+          </div>
+
+          <form id="purchase-form" onsubmit="handlePurchaseSubmit(event)" class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Medicine *</label>
+              <select id="pur-med-id" required onchange="prefillPurchaseFields()" class="w-full h-11 px-3 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Strip Barcode (Scan-to-Link)</label>
+              <input type="text" id="pur-barcode" placeholder="Auto-filled on scan or type EAN-13" class="w-full h-11 px-3 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Distributor *</label>
+                <input type="text" id="pur-dist" required placeholder="Barak Pharma" class="w-full h-11 px-3 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Invoice No *</label>
+                <input type="text" id="pur-inv" required placeholder="INV-2026-88" class="w-full h-11 px-3 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Batch No *</label>
+                <input type="text" id="pur-batch" required placeholder="BT409" class="w-full h-11 px-3 text-sm font-mono uppercase bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Expiry (YYYY-MM) *</label>
+                <input type="month" id="pur-exp" required class="w-full h-11 px-3 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">MRP / Strip (₹) *</label>
+                <input type="number" id="pur-mrp" required min="0.1" step="0.01" oninput="updatePurchasePreview()" class="w-full h-11 px-3 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">PTR / Strip (₹) *</label>
+                <input type="number" id="pur-ptr" required min="0.1" step="0.01" oninput="updatePurchasePreview()" class="w-full h-11 px-3 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Paid Strips *</label>
+                <input type="number" id="pur-paid" required min="1" value="10" oninput="updatePurchasePreview()" class="w-full h-11 px-3 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-emerald-700 mb-1">Free / Bonus Strips</label>
+                <input type="number" id="pur-free" min="0" value="1" oninput="updatePurchasePreview()" class="w-full h-11 px-3 text-sm font-mono font-bold bg-emerald-50 border border-emerald-400 text-emerald-900 rounded-xl outline-none" />
+              </div>
+            </div>
+
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center justify-between text-xs">
+              <div>
+                <div class="text-slate-600">Total Added: <strong id="pur-prev-qty" class="font-mono text-slate-900">11 Str</strong></div>
+                <div class="text-slate-600">Eff. Strip Cost: <strong id="pur-prev-strip" class="font-mono text-emerald-800">₹0.00</strong></div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] uppercase font-bold text-emerald-700">Eff. Unit Cost</div>
+                <div id="pur-prev-unit" class="text-base font-extrabold font-mono text-emerald-800">₹0.00</div>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow">
+              + Save Batch & Link Barcode
+            </button>
+          </form>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-xs font-extrabold uppercase text-slate-500 px-1">Recent Purchases</h3>
+          <div id="purchase-recent-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 4: KHATA / CUSTOMER CREDIT LEDGER                             -->
+      <!-- ================================================================= -->
+      <section id="tab-khata" class="tab-view hidden p-3 space-y-3">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-white rounded-2xl p-3 border-t-4 border-rose-500">
+            <div class="text-[10px] font-bold uppercase text-slate-500">Receivable</div>
+            <div id="kh-kpi-due" class="text-sm font-extrabold font-mono text-rose-600 mt-0.5 tabular-nums">₹0</div>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border-t-4 border-indigo-500">
+            <div class="text-[10px] font-bold uppercase text-slate-500">Due Cust.</div>
+            <div id="kh-kpi-count" class="text-sm font-extrabold font-mono text-indigo-700 mt-0.5 tabular-nums">0</div>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border-t-4 border-emerald-500">
+            <div class="text-[10px] font-bold uppercase text-slate-500">Collected</div>
+            <div id="kh-kpi-coll" class="text-sm font-extrabold font-mono text-emerald-700 mt-0.5 tabular-nums">₹0</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="text" id="khata-search" oninput="renderKhataList()" placeholder="Search customer or phone..." class="flex-1 h-11 px-3.5 text-sm bg-white border border-slate-300 rounded-xl outline-none" />
+          <button onclick="openAddKhataModal(false)" class="h-11 px-3.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold shadow whitespace-nowrap">+ Customer</button>
+        </div>
+
+        <div id="khata-customer-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 5: MORE (SALES, ORDERS, REPORTS, SETTINGS, PWA GUIDE)         -->
+      <!-- ================================================================= -->
+      <section id="tab-more" class="tab-view hidden p-3 space-y-3">
+        <div class="grid grid-cols-4 gap-1 bg-slate-200 p-1 rounded-xl">
+          <button onclick="switchMoreSub('sales')" data-ms="sales" class="ms-btn py-2 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-xs">Sales</button>
+          <button onclick="switchMoreSub('orders')" data-ms="orders" class="ms-btn py-2 rounded-lg text-[11px] font-bold text-slate-600">Orders</button>
+          <button onclick="switchMoreSub('reports')" data-ms="reports" class="ms-btn py-2 rounded-lg text-[11px] font-bold text-slate-600">Reports</button>
+          <button onclick="switchMoreSub('settings')" data-ms="settings" class="ms-btn py-2 rounded-lg text-[11px] font-bold text-slate-600">Settings</button>
+        </div>
+
+        <!-- Sub 1: Sales History -->
+        <div id="more-sales" class="more-sub space-y-2.5">
+          <input type="text" id="sales-search" oninput="renderSalesList()" placeholder="Search bill no, patient, phone..." class="w-full h-11 px-3.5 text-sm bg-white border border-slate-300 rounded-xl outline-none" />
+          <div id="sales-history-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Sub 2: Low-Stock Distributor Order Sheet -->
+        <div id="more-orders" class="more-sub hidden space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Distributor Order Sheet</h3>
+                <p class="text-[11px] text-slate-500">Edit Order Qty & Bonus request below</p>
+              </div>
+              <button onclick="populateOrderItems()" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1.5 rounded-lg">Refresh</button>
+            </div>
+            <div id="order-items-list" class="space-y-2 text-xs"></div>
+            <div class="grid grid-cols-3 gap-1.5 pt-2">
+              <button onclick="copyDistributorOrderText()" class="h-10 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-300">Copy</button>
+              <button onclick="printDistributorOrder()" class="h-10 rounded-xl bg-slate-900 text-white text-xs font-bold">Print</button>
+              <button onclick="shareDistributorOrderWhatsApp()" class="h-10 rounded-xl bg-green-600 text-white text-xs font-extrabold">WhatsApp</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub 3: GST & Schedule H1 Reports -->
+        <div id="more-reports" class="more-sub hidden space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">GST Slab Summary</h3>
+              <button onclick="exportGSTCSV()" class="h-8 px-2.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">GST CSV</button>
+            </div>
+            <table class="w-full text-left text-xs tabular-nums">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 uppercase">
+                  <th class="py-1.5">Slab</th>
+                  <th class="py-1.5 text-right">Taxable</th>
+                  <th class="py-1.5 text-right">CGST</th>
+                  <th class="py-1.5 text-right">SGST</th>
+                  <th class="py-1.5 text-right">Gross</th>
+                </tr>
+              </thead>
+              <tbody id="rep-gst-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">Schedule H / H1 Register</h3>
+              <button onclick="exportScheduleH1CSV()" class="h-8 px-2.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">H1 CSV</button>
+            </div>
+            <div id="rep-h1-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- Sub 4: Settings, Backup & GitHub Pages Hosting Guide -->
+        <div id="more-settings" class="more-sub hidden space-y-3">
+          <form onsubmit="saveStoreSettings(event)" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900">Store Profile & Print</h3>
+            <input type="text" id="set-name" required placeholder="Store Name" class="w-full h-11 px-3 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+            <input type="text" id="set-address" required placeholder="Store Address" class="w-full h-11 px-3 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="set-phone" required placeholder="Phone" class="h-11 px-3 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+              <input type="text" id="set-gstin" required placeholder="GSTIN" class="h-11 px-3 text-sm font-mono uppercase bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="set-dl" required placeholder="DL 20/21 Nos." class="h-11 px-3 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+              <select id="set-print" class="h-11 px-3 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl outline-none">
+                <option value="80mm">80mm Thermal</option>
+                <option value="A4">A4 Tax Invoice</option>
+              </select>
+            </div>
+            <button type="submit" class="w-full h-11 rounded-xl bg-emerald-600 text-white text-sm font-extrabold shadow">Save Settings</button>
+          </form>
+
+          <!-- Backup & Restore -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+            <h3 class="text-sm font-extrabold text-slate-900">IndexedDB Backup & Restore</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="exportJSONBackup()" class="h-11 rounded-xl bg-slate-900 text-white text-xs font-bold">Export JSON</button>
+              <label class="h-11 rounded-xl bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold flex items-center justify-center cursor-pointer">
+                Restore JSON
+                <input type="file" accept=".json" onchange="importJSONBackup(event)" class="hidden" />
+              </label>
+            </div>
+            <button onclick="openConfirmModal('Reset Demo Data', 'Erase current data and restore the default sample medicines & Khata accounts?', resetDemoData)" class="w-full h-10 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Reset Demo Data</button>
+          </div>
+
+          <!-- Install on Phone & GitHub Pages Hosting Card -->
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2 text-xs text-emerald-950">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-emerald-900">Install on Phone & GitHub Pages</h3>
+              <button id="more-install-btn" onclick="triggerPWAInstall()" class="hidden px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-extrabold">Install App</button>
+            </div>
+            <ol class="list-decimal pl-4 space-y-1 text-[11px] leading-relaxed">
+              <li>Save this file as <strong>index.html</strong> on your phone.</li>
+              <li>Upload it to a free public <strong>GitHub</strong> repository and enable <strong>Settings &rarr; Pages &rarr; main</strong>.</li>
+              <li>Open your <code>https://...github.io/...</code> link in Chrome to unlock live rear-camera barcode scanning.</li>
+              <li>Tap Chrome menu (&#8942;) &rarr; <strong>Add to Home screen</strong> to install full-screen like a native app.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Cart Bar -->
+    <div id="floating-cart-bar" class="hidden fixed bottom-[72px] left-1/2 -translate-x-1/2 w-[94%] max-w-[452px] z-30">
+      <button onclick="openCartSheet()" class="w-full h-14 px-4 rounded-2xl bg-slate-900 text-white shadow-xl flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span id="float-cart-count" class="w-7 h-7 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-xs flex items-center justify-center tabular-nums">0</span>
+          <div class="text-left">
+            <div class="text-xs font-bold text-slate-300 leading-none">View Cart & Checkout</div>
+            <div class="text-[11px] text-emerald-400 mt-0.5">Tap to bill</div>
+          </div>
+        </div>
+        <span id="float-cart-total" class="text-lg font-extrabold font-mono text-emerald-400 tabular-nums">₹0.00</span>
+      </button>
+    </div>
+
+    <!-- Fixed 5-Tab Bottom Navigation -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-white border-t border-slate-200 grid grid-cols-5 h-16">
+      <button onclick="switchTab('pos')" data-tab="pos" class="bnav-btn flex flex-col items-center justify-center gap-0.5 text-emerald-700 font-extrabold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+        <span class="text-[10px]">POS</span>
+      </button>
+      <button onclick="switchTab('stock')" data-tab="stock" class="bnav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+        <span class="text-[10px]">Stock</span>
+      </button>
+      <button onclick="switchTab('purchase')" data-tab="purchase" class="bnav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[10px]">Purchase</span>
+      </button>
+      <button onclick="switchTab('khata')" data-tab="khata" class="bnav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[10px]">Khata</span>
+      </button>
+      <button onclick="switchTab('more')" data-tab="more" class="bnav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <span class="text-[10px]">More</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- UNIVERSAL BARCODE & GS1 QR SCANNER BOTTOM SHEET (html5-qrcode)        -->
+  <!-- ===================================================================== -->
+  <div id="scanner-sheet" class="hidden fixed inset-0 z-[60] bg-slate-950/75 flex items-end justify-center no-print">
+    <div class="w-full max-w-[480px] bg-white rounded-t-3xl max-h-[92vh] flex flex-col sheet-animate overflow-hidden">
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="scanner-title" class="font-extrabold text-sm">Barcode & GS1 QR Scanner</h3>
+          <p id="scanner-status" class="text-[11px] text-emerald-400">Initializing camera...</p>
+        </div>
+        <button onclick="closeScanner()" class="w-9 h-9 rounded-full bg-slate-800 text-white text-lg font-bold flex items-center justify-center">&times;</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3">
+        <!-- Live Camera Viewfinder -->
+        <div class="relative rounded-2xl overflow-hidden bg-black min-h-[220px] flex items-center justify-center">
+          <div id="qr-reader"></div>
+          <div id="scanner-offline-msg" class="hidden absolute inset-0 bg-slate-900/95 text-slate-200 p-4 text-center flex flex-col items-center justify-center text-xs">
+            <p class="font-bold text-white text-sm mb-1">Live Camera Unavailable</p>
+            <p class="text-slate-400">Host on HTTPS (GitHub Pages) for live camera, or use Photo Scan / Demo Chips below.</p>
+          </div>
+        </div>
+
+        <!-- Camera Controls: Torch + Scan from Photo -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="torch-btn" type="button" onclick="toggleTorch()" class="hidden h-10 rounded-xl bg-amber-100 text-amber-900 text-xs font-extrabold border border-amber-300">
+            Torch: OFF
+          </button>
+          <label class="h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-300 flex items-center justify-center cursor-pointer col-span-2" id="photo-scan-label">
+            Scan from Photo / Gallery
+            <input type="file" id="qr-file-input" accept="image/*" onchange="handlePhotoScan(event)" class="hidden" />
+          </label>
+        </div>
+
+        <!-- Manual Entry -->
+        <form onsubmit="handleManualScanSubmit(event)" class="flex gap-2">
+          <input type="text" id="manual-scan-input" placeholder="Paste EAN-13 or GS1 QR string..." class="flex-1 h-11 px-3 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+          <button type="submit" class="h-11 px-4 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Scan</button>
+        </form>
+
+        <!-- 4 Test Scan Demo Chips -->
+        <div>
+          <div class="text-[11px] font-bold uppercase text-slate-500 mb-1.5">Test Scan Demo Chips</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" onclick="handleDecodedText('8901234000011')" class="h-10 px-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold truncate">Clavam 625</button>
+            <button type="button" onclick="handleDecodedText('8901234000028')" class="h-10 px-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold truncate">Calpol 650</button>
+            <button type="button" onclick="handleDecodedText('(01)08901234000035(10)PD2608(17)271100')" class="h-10 px-2.5 rounded-xl bg-indigo-50 border border-indigo-300 text-indigo-900 text-xs font-bold truncate">GS1 QR: Pan-D</button>
+            <button type="button" onclick="handleDecodedText('8909998887776')" class="h-10 px-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold truncate">Unlinked Strip</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LINK UNKNOWN BARCODE BOTTOM SHEET (POS SCAN-TO-LINK)                  -->
+  <!-- ===================================================================== -->
+  <div id="link-barcode-sheet" class="hidden fixed inset-0 z-[55] bg-slate-950/65 flex items-end justify-center no-print">
+    <div class="w-full max-w-[480px] bg-white rounded-t-3xl max-h-[85vh] flex flex-col sheet-animate overflow-hidden">
+      <div class="px-4 py-3.5 bg-amber-600 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-base">Link Unknown Barcode</h3>
+          <p id="link-barcode-sub" class="text-[11px] font-mono text-amber-100"></p>
+        </div>
+        <button onclick="closeLinkBarcodeSheet()" class="w-9 h-9 rounded-full bg-amber-700 text-white text-lg font-bold flex items-center justify-center">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <input type="text" id="link-med-search" oninput="renderLinkBarcodeList()" placeholder="Search existing medicine to link..." class="w-full h-11 px-3.5 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+        <div id="link-med-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CART & CHECKOUT BOTTOM SHEET                                          -->
+  <!-- ===================================================================== -->
+  <div id="cart-sheet" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-end justify-center no-print">
+    <div class="w-full max-w-[480px] bg-white rounded-t-3xl max-h-[92vh] flex flex-col sheet-animate overflow-hidden">
+      <div class="px-4 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-extrabold text-base">Cart & Checkout</h3>
+          <p id="cart-sheet-sub" class="text-[11px] text-slate-400">0 items</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="clearCart()" class="text-xs font-bold text-rose-400 px-2 py-1">Clear</button>
+          <button onclick="closeCartSheet()" class="w-9 h-9 rounded-full bg-slate-800 text-white text-lg font-bold flex items-center justify-center">&times;</button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <div id="cart-items-container" class="space-y-2.5"></div>
+
+        <!-- Schedule H / H1 Compliance -->
+        <div id="cart-schedule-box" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-800">Patient & Prescription</span>
+            <span id="cart-sch-pill" class="hidden px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">SCH H/H1 REQ</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="chk-patient" placeholder="Patient Name" class="h-11 px-3 text-sm bg-white border border-slate-300 rounded-xl outline-none" />
+            <input type="tel" id="chk-phone" placeholder="10-digit Phone" class="h-11 px-3 text-sm bg-white border border-slate-300 rounded-xl outline-none" />
+          </div>
+          <input type="text" id="chk-doctor" placeholder="Doctor Name (e.g. Dr. Sen)" class="w-full h-11 px-3 text-sm bg-white border border-slate-300 rounded-xl outline-none" />
+        </div>
+
+        <!-- Summary -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-1.5 text-xs tabular-nums">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-700">Bill Discount (%)</span>
+            <input type="number" id="chk-disc" min="0" max="100" step="0.5" value="0" oninput="renderCartSheet()" class="w-20 h-9 px-2 text-right font-mono font-bold bg-white border border-slate-300 rounded-lg outline-none" />
+          </div>
+          <div class="flex justify-between text-slate-600"><span>Gross MRP</span><span id="chk-gross">₹0.00</span></div>
+          <div class="flex justify-between text-slate-600"><span>Taxable Value</span><span id="chk-taxable">₹0.00</span></div>
+          <div class="flex justify-between text-slate-600"><span>CGST + SGST</span><span id="chk-gst">₹0.00 + ₹0.00</span></div>
+          <div class="flex justify-between text-base font-extrabold text-slate-900 border-t border-slate-200 pt-2">
+            <span>Net Payable</span>
+            <span id="chk-grand" class="font-mono text-emerald-700">₹0.00</span>
+          </div>
+        </div>
+
+        <!-- Payment Mode -->
+        <div class="space-y-2.5">
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" onclick="setPaymentMode('Cash')" data-pm="Cash" class="pm-btn h-11 rounded-xl text-xs font-extrabold border-2 border-emerald-600 bg-emerald-50 text-emerald-900">Cash</button>
+            <button type="button" onclick="setPaymentMode('UPI')" data-pm="UPI" class="pm-btn h-11 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700">UPI</button>
+            <button type="button" onclick="setPaymentMode('Split')" data-pm="Split" class="pm-btn h-11 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700">Split</button>
+            <button type="button" onclick="setPaymentMode('Khata')" data-pm="Khata" class="pm-btn h-11 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700">Khata</button>
+          </div>
+
+          <div id="chk-split-panel" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3 grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-indigo-900 mb-1">Cash (₹)</label>
+              <input type="number" id="chk-split-cash" min="0" value="0" oninput="syncSplitUPI()" class="w-full h-10 px-2.5 text-sm font-mono font-bold bg-white border border-indigo-300 rounded-lg outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-indigo-900 mb-1">UPI (₹)</label>
+              <input type="number" id="chk-split-upi" readonly class="w-full h-10 px-2.5 text-sm font-mono font-bold bg-indigo-100 border border-indigo-300 rounded-lg outline-none" />
+            </div>
+          </div>
+
+          <div id="chk-khata-panel" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-amber-950">Khata Customer</span>
+              <button type="button" onclick="openAddKhataModal(true)" class="text-xs font-bold text-indigo-700 underline">+ New</button>
+            </div>
+            <select id="chk-khata-cust" onchange="syncKhataCustomerToCheckout()" class="w-full h-11 px-3 text-sm font-semibold bg-white border border-amber-300 rounded-xl outline-none"></select>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="number" id="chk-khata-paid" min="0" value="0" oninput="updateKhataDuePreview()" placeholder="Paid Now (₹)" class="h-10 px-2.5 text-sm font-mono font-bold bg-white border border-amber-300 rounded-lg outline-none" />
+              <select id="chk-khata-mode" class="h-10 px-2.5 text-xs font-bold bg-white border border-amber-300 rounded-lg outline-none">
+                <option value="Cash">Upfront: Cash</option>
+                <option value="UPI">Upfront: UPI</option>
+              </select>
+            </div>
+            <div class="flex justify-between text-xs font-bold text-rose-700 pt-1 border-t border-amber-200">
+              <span>Added to Khata Due:</span>
+              <span id="chk-khata-due" class="font-mono text-sm">₹0.00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 bg-white shrink-0">
+        <button onclick="completeCheckout()" class="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-lg">
+          Complete Bill & Share
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SAME-SALT SUBSTITUTES SHEET                                           -->
+  <!-- ===================================================================== -->
+  <div id="sub-sheet" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-end justify-center no-print">
+    <div class="w-full max-w-[480px] bg-white rounded-t-3xl max-h-[82vh] flex flex-col sheet-animate overflow-hidden">
+      <div class="px-4 py-3.5 bg-amber-600 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-base">Same-Salt Substitutes</h3>
+          <p id="sub-sheet-subtitle" class="text-[11px] text-amber-100"></p>
+        </div>
+        <button onclick="closeSubSheet()" class="w-9 h-9 rounded-full bg-amber-700 text-white text-lg font-bold flex items-center justify-center">&times;</button>
+      </div>
+      <div id="sub-sheet-body" class="p-4 overflow-y-auto space-y-2.5 bg-slate-50"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- POST-CHECKOUT INVOICE, THERMAL/A4 PREVIEW & WHATSAPP SHARE            -->
+  <!-- ===================================================================== -->
+  <div id="invoice-sheet" class="hidden fixed inset-0 z-50 bg-slate-950/65 flex items-end justify-center no-print">
+    <div class="w-full max-w-[480px] bg-white rounded-t-3xl max-h-[92vh] flex flex-col sheet-animate overflow-hidden">
+      <div class="px-4 py-3 bg-emerald-700 text-white flex items-center justify-between">
+        <div>
+          <h3 id="inv-sheet-title" class="font-extrabold text-base">Invoice Ready</h3>
+          <div class="flex gap-1 mt-1">
+            <button onclick="setInvoicePreviewMode('80mm')" id="inv-fmt-80" class="px-2 py-0.5 rounded bg-white text-emerald-900 text-[10px] font-extrabold">80mm Thermal</button>
+            <button onclick="setInvoicePreviewMode('A4')" id="inv-fmt-a4" class="px-2 py-0.5 rounded bg-emerald-800 text-emerald-100 text-[10px] font-bold">A4 Tax Invoice</button>
+          </div>
+        </div>
+        <button onclick="closeInvoiceSheet()" class="w-9 h-9 rounded-full bg-emerald-800 text-white text-lg font-bold flex items-center justify-center">&times;</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3">
+        <div class="bg-green-50 border border-green-200 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="h-11 px-3 rounded-xl bg-green-100 text-green-900 font-mono text-xs font-extrabold flex items-center">+91</span>
+            <input type="tel" id="inv-wa-phone" maxlength="10" placeholder="10-digit WhatsApp no." class="flex-1 h-11 px-3 text-sm font-mono font-bold bg-white border border-green-300 rounded-xl outline-none" />
+          </div>
+          <button onclick="shareInvoiceWhatsApp()" class="w-full h-12 rounded-xl bg-green-600 hover:bg-green-700 text-white font-extrabold text-sm shadow">
+            Share on WhatsApp
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="copyInvoiceText()" class="h-10 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold">Copy Bill Text</button>
+            <button onclick="printActiveInvoice()" class="h-10 rounded-xl bg-slate-900 text-white text-xs font-bold">Print Invoice</button>
+          </div>
+        </div>
+        <div id="inv-preview-box" class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs overflow-x-auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ADD / EDIT MEDICINE MODAL (WITH BARCODE SCAN BUTTON)                  -->
+  <!-- ===================================================================== -->
+  <div id="med-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-end justify-center no-print">
+    <div class="w-full max-w-[480px] bg-white rounded-t-3xl max-h-[90vh] flex flex-col sheet-animate overflow-hidden">
+      <div class="px-4 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="med-modal-title" class="font-extrabold text-base">Add Medicine</h3>
+        <button onclick="closeMedicineModal()" class="w-9 h-9 rounded-full bg-slate-800 text-white text-lg font-bold flex items-center justify-center">&times;</button>
+      </div>
+      <form onsubmit="saveMedicine(event)" class="p-4 overflow-y-auto space-y-3">
+        <input type="hidden" id="nm-id" />
+        <input type="text" id="nm-name" required placeholder="Brand Name *" class="w-full h-11 px-3 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+        <input type="text" id="nm-salt" required placeholder="Generic Salt Composition *" class="w-full h-11 px-3 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+        <div class="flex gap-2">
+          <input type="text" id="nm-barcode" placeholder="Strip Barcode (EAN-13)" class="flex-1 h-11 px-3 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+          <button type="button" onclick="openScanner('stock-modal')" class="h-11 px-3.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Scan</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="nm-gst" class="h-11 px-3 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none">
+            <option value="5">GST 5%</option>
+            <option value="12" selected>GST 12%</option>
+            <option value="18">GST 18%</option>
+            <option value="0">GST 0%</option>
+          </select>
+          <input type="number" id="nm-ups" required min="1" value="10" placeholder="Units/Strip" class="h-11 px-3 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <select id="nm-sch" class="h-11 px-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl outline-none">
+            <option value="General">General</option>
+            <option value="H">Sch H</option>
+            <option value="H1">Sch H1</option>
+            <option value="X">Sch X</option>
+          </select>
+          <input type="text" id="nm-rack" placeholder="Rack A-1" class="h-11 px-2.5 text-sm font-mono uppercase bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+          <input type="number" id="nm-min" min="1" value="5" placeholder="Min Str" class="h-11 px-2.5 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+        </div>
+        <button type="submit" class="w-full h-12 rounded-xl bg-emerald-600 text-white font-extrabold text-sm shadow">Save Medicine</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- KHATA MODALS (ADD CUSTOMER, RECORD PAYMENT, PASSBOOK)                 -->
+  <!-- ===================================================================== -->
+  <div id="khata-add-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-end justify-center no-print">
+    <div class="w-full max-w-[480px] bg-white rounded-t-3xl sheet-animate overflow-hidden">
+      <div class="px-4 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-extrabold text-base">New Khata Customer</h3>
+        <button onclick="closeAddKhataModal()" class="w-9 h-9 rounded-full bg-slate-800 text-white text-lg font-bold flex items-center justify-center">&times;</button>
+      </div>
+      <form onsubmit="saveNewKhataCustomer(event)" class="p-4 space-y-3">
+        <input type="text" id="kh-new-name" required placeholder="Customer Name *" class="w-full h-11 px-3 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+        <input type="tel" id="kh-new-phone" required placeholder="10-digit Mobile / WhatsApp *" class="w-full h-11 px-3 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+        <input type="number" id="kh-new-opening" min="0" value="0" placeholder="Opening Due (₹)" class="w-full h-11 px-3 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+        <button type="submit" class="w-full h-12 rounded-xl bg-emerald-600 text-white font-extrabold text-sm shadow">Save Customer</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="khata-collect-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-end justify-center no-print">
+    <div class="w-full max-w-[480px] bg-white rounded-t-3xl sheet-animate overflow-hidden">
+      <div class="px-4 py-3.5 bg-emerald-700 text-white flex items-center justify-between">
+        <h3 class="font-extrabold text-base">Record Khata Payment</h3>
+        <button onclick="closeCollectModal()" class="w-9 h-9 rounded-full bg-emerald-800 text-white text-lg font-bold flex items-center justify-center">&times;</button>
+      </div>
+      <form onsubmit="saveKhataCollection(event)" class="p-4 space-y-3">
+        <input type="hidden" id="col-cust-id" />
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center">
+          <span id="col-cust-name" class="font-bold text-sm text-slate-900"></span>
+          <span id="col-cust-due" class="font-mono font-extrabold text-rose-600 text-base"></span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <input type="number" id="col-amount" required min="1" step="0.01" placeholder="Amount (₹)" class="h-11 px-3 text-sm font-mono font-bold bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+          <select id="col-mode" class="h-11 px-3 text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl outline-none">
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+          </select>
+        </div>
+        <input type="text" id="col-note" placeholder="Remarks (optional)" class="w-full h-11 px-3 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+        <button type="submit" class="w-full h-12 rounded-xl bg-emerald-600 text-white font-extrabold text-sm shadow">Save Payment</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="passbook-sheet" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-end justify-center no-print">
+    <div class="w-full max-w-[480px] bg-white rounded-t-3xl max-h-[85vh] flex flex-col sheet-animate overflow-hidden">
+      <div class="px-4 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="pb-name" class="font-extrabold text-base">Passbook</h3>
+          <p id="pb-sub" class="text-[11px] text-slate-400"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="printActivePassbook()" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-extrabold">Print</button>
+          <button onclick="closePassbookSheet()" class="w-9 h-9 rounded-full bg-slate-800 text-white text-lg font-bold flex items-center justify-center">&times;</button>
+        </div>
+      </div>
+      <div id="pb-entries" class="p-4 overflow-y-auto space-y-2 bg-slate-50"></div>
+    </div>
+  </div>
+
+  <!-- Confirm Dialog -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/60 flex items-center justify-center p-4 no-print">
+    <div class="w-full max-w-[360px] bg-white rounded-2xl p-5 space-y-4 shadow-2xl">
+      <h3 id="confirm-title" class="font-extrabold text-base text-slate-900">Confirm</h3>
+      <p id="confirm-msg" class="text-sm text-slate-600"></p>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="closeConfirmModal()" class="h-11 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+        <button id="confirm-ok-btn" class="h-11 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Printable Area -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. PWA MANIFEST (DYNAMIC PNG ICONS) & INSTALL PROMPT
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    function generateIconPNG(size) {
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const ctx = c.getContext('2d');
+      const r = size * 0.22;
+      ctx.fillStyle = '#047857';
+      ctx.beginPath();
+      ctx.moveTo(r, 0); ctx.lineTo(size - r, 0); ctx.quadraticCurveTo(size, 0, size, r);
+      ctx.lineTo(size, size - r); ctx.quadraticCurveTo(size, size, size - r, size);
+      ctx.lineTo(r, size); ctx.quadraticCurveTo(0, size, 0, size - r);
+      ctx.lineTo(0, r); ctx.quadraticCurveTo(0, 0, r, 0);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.round(size * 0.52)}px Arial, sans-serif`;
+      ctx.fillText('R', size * 0.14, size * 0.68);
+      ctx.strokeStyle = '#6ee7b7';
+      ctx.lineWidth = size * 0.09;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(size * 0.72, size * 0.26); ctx.lineTo(size * 0.72, size * 0.52);
+      ctx.moveTo(size * 0.59, size * 0.39); ctx.lineTo(size * 0.85, size * 0.39);
+      ctx.stroke();
+      return c.toDataURL('image/png');
+    }
+
+    function initPWAManifest() {
+      try {
+        const icon192 = generateIconPNG(192);
+        const icon512 = generateIconPNG(512);
+        const manifest = {
+          name: 'R Medical Stores POS',
+          short_name: 'R Medical',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#f8fafc',
+          theme_color: '#047857',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        document.getElementById('pwa-manifest').href = URL.createObjectURL(blob);
+      } catch {}
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('hdr-install-btn').classList.remove('hidden');
+      document.getElementById('more-install-btn').classList.remove('hidden');
+    });
+
+    async function triggerPWAInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('hdr-install-btn').classList.add('hidden');
+      document.getElementById('more-install-btn').classList.add('hidden');
+    }
+
+    function updateOnlineAndCameraStatus() {
+      const online = navigator.onLine;
+      document.getElementById('net-dot').className = `w-1.5 h-1.5 rounded-full ${online ? 'bg-emerald-300' : 'bg-amber-400'}`;
+      document.getElementById('net-text').textContent = online ? 'Online' : 'Offline';
+      const camOk = window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+      document.getElementById('cam-badge').textContent = camOk ? 'HTTPS Cam Ready' : 'Cam Needs HTTPS';
+    }
+    window.addEventListener('online', updateOnlineAndCameraStatus);
+    window.addEventListener('offline', updateOnlineAndCameraStatus);
+
+    // =========================================================================
+    // 2. SEED DATA (16 REALISTIC INDIAN PHARMACY MEDICINES + 3 KHATA)
+    // =========================================================================
+    const DB_NAME = 'RMedicalStoresMobileDB';
+    const STORE_NAME = 'state';
+    const LS_KEY = 'r_medical_stores_pwa_fallback_v2';
+
+    const DEFAULT_SETTINGS = {
+      storeName: 'R Medical Stores',
+      address: 'Main Market Road, Jiribam, Manipur - 795116',
+      phone: '+91 98620 44120',
+      gstin: '14AABFR4829K1Z5',
+      dlNumbers: '20B-MN-1042 / 21B-MN-1043',
+      printSize: '80mm'
+    };
+
+    const INITIAL_MEDICINES = [
+      { id: 'm1', name: 'Augmentin 625 Duo', salt: 'Amoxycillin 500mg + Clavulanic Acid 125mg', hsn: '3004', gst: 12, unitsPerStrip: 10, schedule: 'H1', rack: 'A-1', minStrips: 5, barcode: '8901234000001',
+        batches: [{ batchId: 'b1', batchNo: 'AG625', expiry: '2027-09', mrp: 223.15, ptr: 159.40, unitStock: 0 }] },
+      { id: 'm2', name: 'Clavam 625', salt: 'Amoxycillin 500mg + Clavulanic Acid 125mg', hsn: '3004', gst: 12, unitsPerStrip: 10, schedule: 'H1', rack: 'A-1', minStrips: 5, barcode: '8901234000011',
+        batches: [{ batchId: 'b2', batchNo: 'CL804', expiry: '2027-11', mrp: 201.70, ptr: 144.00, unitStock: 140 }] },
+      { id: 'm3', name: 'Moxikind-CV 625', salt: 'Amoxycillin 500mg + Clavulanic Acid 125mg', hsn: '3004', gst: 12, unitsPerStrip: 10, schedule: 'H1', rack: 'A-2', minStrips: 5, barcode: '8901234000018',
+        batches: [{ batchId: 'b3', batchNo: 'MK319', expiry: '2027-08', mrp: 185.00, ptr: 132.10, unitStock: 94 }] },
+      { id: 'm4', name: 'Dolo 650', salt: 'Paracetamol 650mg', hsn: '3004', gst: 12, unitsPerStrip: 15, schedule: 'General', rack: 'B-1', minStrips: 8, barcode: '8901234000004',
+        batches: [{ batchId: 'b4', batchNo: 'DL650', expiry: '2027-10', mrp: 33.75, ptr: 24.10, unitStock: 0 }] },
+      { id: 'm5', name: 'Calpol 650', salt: 'Paracetamol 650mg', hsn: '3004', gst: 12, unitsPerStrip: 15, schedule: 'General', rack: 'B-1', minStrips: 8, barcode: '8901234000028',
+        batches: [{ batchId: 'b5', batchNo: 'CP221', expiry: '2028-01', mrp: 30.90, ptr: 22.00, unitStock: 330 }] },
+      { id: 'm6', name: 'P-650', salt: 'Paracetamol 650mg', hsn: '3004', gst: 12, unitsPerStrip: 10, schedule: 'General', rack: 'B-2', minStrips: 8, barcode: '8901234000029',
+        batches: [{ batchId: 'b6', batchNo: 'P6509', expiry: '2027-07', mrp: 20.50, ptr: 14.60, unitStock: 180 }] },
+      { id: 'm7', name: 'Pan-D', salt: 'Pantoprazole 40mg + Domperidone 30mg', hsn: '3004', gst: 12, unitsPerStrip: 15, schedule: 'H', rack: 'B-3', minStrips: 6, barcode: '8901234000035',
+        batches: [{ batchId: 'b7', batchNo: 'PD402', expiry: '2027-12', mrp: 199.00, ptr: 142.10, unitStock: 210 }] },
+      { id: 'm8', name: 'Montair LC', salt: 'Montelukast 10mg + Levocetirizine 5mg', hsn: '3004', gst: 5, unitsPerStrip: 10, schedule: 'H', rack: 'C-1', minStrips: 5, barcode: '8901234000042',
+        batches: [{ batchId: 'b8', batchNo: 'MLC14', expiry: '2027-01', mrp: 214.00, ptr: 152.80, unitStock: 40 }] },
+      { id: 'm9', name: 'Cosvate GM', salt: 'Clobetasol + Gentamicin + Miconazole', hsn: '3004', gst: 12, unitsPerStrip: 1, schedule: 'H', rack: 'D-3', minStrips: 4, barcode: '8901234000049',
+        batches: [{ batchId: 'b9', batchNo: 'CS009', expiry: '2026-10', mrp: 48.00, ptr: 34.00, unitStock: 6 }] },
+      { id: 'm10', name: 'Zincovit Syrup', salt: 'Multivitamin + Multimineral + Zinc', hsn: '2106', gst: 18, unitsPerStrip: 1, schedule: 'General', rack: 'D-2', minStrips: 5, barcode: '8901234000056',
+        batches: [{ batchId: 'b10', batchNo: 'ZV441', expiry: '2027-11', mrp: 155.00, ptr: 110.70, unitStock: 14 }] },
+      { id: 'm11', name: 'Gelusil MPS', salt: 'Aluminium Hydroxide + Magnesium Hydroxide + Simethicone', hsn: '3004', gst: 12, unitsPerStrip: 1, schedule: 'General', rack: 'D-1', minStrips: 5, barcode: '8901234000063',
+        batches: [{ batchId: 'b11', batchNo: 'GL772', expiry: '2027-09', mrp: 138.00, ptr: 98.50, unitStock: 12 }] },
+      { id: 'm12', name: 'Azithral 500', salt: 'Azithromycin 500mg', hsn: '3004', gst: 12, unitsPerStrip: 5, schedule: 'H1', rack: 'A-4', minStrips: 5, barcode: '8901234000070',
+        batches: [{ batchId: 'b12', batchNo: 'AZ901', expiry: '2027-10', mrp: 132.38, ptr: 94.55, unitStock: 60 }] },
+      { id: 'm13', name: 'Shelcal 500', salt: 'Calcium 500mg + Vitamin D3 250IU', hsn: '3004', gst: 12, unitsPerStrip: 15, schedule: 'General', rack: 'C-2', minStrips: 6, barcode: '8901234000077',
+        batches: [{ batchId: 'b13', batchNo: 'SH501', expiry: '2027-11', mrp: 131.30, ptr: 93.80, unitStock: 150 }] },
+      { id: 'm14', name: 'Glycomet-GP 1', salt: 'Glimepiride 1mg + Metformin 500mg', hsn: '3004', gst: 5, unitsPerStrip: 15, schedule: 'H', rack: 'C-3', minStrips: 5, barcode: '8901234000084',
+        batches: [{ batchId: 'b14', batchNo: 'GG109', expiry: '2027-08', mrp: 145.50, ptr: 103.90, unitStock: 120 }] },
+      { id: 'm15', name: 'Allegra 120', salt: 'Fexofenadine 120mg', hsn: '3004', gst: 12, unitsPerStrip: 10, schedule: 'H', rack: 'C-1', minStrips: 5, barcode: '8901234000091',
+        batches: [{ batchId: 'b15', batchNo: 'AL120', expiry: '2027-09', mrp: 229.00, ptr: 163.50, unitStock: 30 }] },
+      { id: 'm16', name: 'Digene Gel', salt: 'Magnesium Hydroxide + Simethicone + Dried Aluminium Hydroxide', hsn: '3004', gst: 12, unitsPerStrip: 1, schedule: 'General', rack: 'D-1', minStrips: 5, barcode: '8901234000098',
+        batches: [{ batchId: 'b16', batchNo: 'DG200', expiry: '2027-10', mrp: 162.00, ptr: 115.70, unitStock: 4 }] }
+    ];
+
+    const INITIAL_KHATA_CUSTOMERS = [
+      { id: 'kh1', name: 'Ramesh Das', phone: '9862112233' },
+      { id: 'kh2', name: 'Anita Sharma', phone: '9436055441' },
+      { id: 'kh3', name: 'Bikash Roy', phone: '8731099882' }
+    ];
+
+    const INITIAL_KHATA_ENTRIES = [
+      { id: 'ke1', customerId: 'kh1', date: '2026-12-03', type: 'debit', amount: 1250, mode: 'Bill', ref: 'RMS-2026-0981', note: 'Monthly prescription' },
+      { id: 'ke2', customerId: 'kh1', date: '2026-12-09', type: 'credit', amount: 500, mode: 'UPI', ref: 'PAY-101', note: 'Partial UPI payment' },
+      { id: 'ke3', customerId: 'kh2', date: '2026-12-10', type: 'debit', amount: 640, mode: 'Bill', ref: 'RMS-2026-0992', note: 'Antibiotics & Syrup' },
+      { id: 'ke4', customerId: 'kh3', date: '2026-12-01', type: 'debit', amount: 1800, mode: 'Bill', ref: 'RMS-2026-0970', note: 'Family medicines' },
+      { id: 'ke5', customerId: 'kh3', date: '2026-12-12', type: 'credit', amount: 1200, mode: 'Cash', ref: 'PAY-102', note: 'Cash part-payment' }
+    ];
+
+    let appState = {
+      storeSettings: { ...DEFAULT_SETTINGS },
+      medicines: [],
+      sales: [],
+      purchases: [],
+      khataCustomers: [],
+      khataEntries: [],
+      invoiceCounter: 1001
+    };
+
+    // UI State
+    let cart = [];
+    let paymentMode = 'Cash';
+    let stockFilter = 'all';
+    let activeInvoice = null;
+    let activeInvoicePreviewMode = '80mm';
+    let activePassbookCustId = null;
+    let addKhataFromCheckout = false;
+    let orderSheetItems = [];
+
+    // Scanner State
+    let html5QrCode = null;
+    let scannerRunning = false;
+    let scannerContext = 'pos'; // 'pos' | 'purchase' | 'stock-modal'
+    let torchOn = false;
+    let pendingUnknownBarcode = '';
+
+    // =========================================================================
+    // 3. INDEXEDDB STORAGE ENGINE (WITH LOCALSTORAGE FALLBACK)
+    // =========================================================================
+    let idbHandle = null;
+
+    function openIndexedDB() {
+      return new Promise((resolve) => {
+        if (!('indexedDB' in window)) return resolve(null);
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+          };
+          req.onsuccess = (e) => resolve(e.target.result);
+          req.onerror = () => resolve(null);
+        } catch { resolve(null); }
+      });
+    }
+
+    async function loadAppState() {
+      idbHandle = await openIndexedDB();
+      let saved = null;
+      if (idbHandle) {
+        saved = await new Promise((resolve) => {
+          try {
+            const tx = idbHandle.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).get('appState');
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch { resolve(null); }
+        });
+      }
+      if (!saved) {
+        try { const raw = localStorage.getItem(LS_KEY); if (raw) saved = JSON.parse(raw); } catch {}
+      }
+      if (saved && Array.isArray(saved.medicines)) {
+        appState = {
+          storeSettings: { ...DEFAULT_SETTINGS, ...(saved.storeSettings || {}) },
+          medicines: saved.medicines,
+          sales: saved.sales || [],
+          purchases: saved.purchases || [],
+          khataCustomers: saved.khataCustomers || [],
+          khataEntries: saved.khataEntries || [],
+          invoiceCounter: saved.invoiceCounter || 1001
+        };
+      } else {
+        appState = {
+          storeSettings: { ...DEFAULT_SETTINGS },
+          medicines: JSON.parse(JSON.stringify(INITIAL_MEDICINES)),
+          sales: [],
+          purchases: [],
+          khataCustomers: JSON.parse(JSON.stringify(INITIAL_KHATA_CUSTOMERS)),
+          khataEntries: JSON.parse(JSON.stringify(INITIAL_KHATA_ENTRIES)),
+          invoiceCounter: 1001
+        };
+        await persistAppState();
+      }
+    }
+
+    async function persistAppState() {
+      if (idbHandle) {
+        await new Promise((resolve) => {
+          try {
+            const tx = idbHandle.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(appState, 'appState');
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch { resolve(false); }
+        });
+      }
+      try { localStorage.setItem(LS_KEY, JSON.stringify(appState)); } catch {}
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      initPWAManifest();
+      updateOnlineAndCameraStatus();
+      await loadAppState();
+      syncHeaderUI();
+      const d = new Date();
+      document.getElementById('pur-exp').value = `${d.getFullYear() + 1}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      switchTab('pos');
+    });
+
+    // =========================================================================
+    // 4. UTILITIES (GS1 QR PARSER, FEFO, EXPIRY, SALT, KHATA, BEEP)
+    // =========================================================================
+    function parseGS1PharmaCode(raw) {
+      const text = String(raw || '').trim();
+      let barcode = text, batchNo = '', expiryYYYYMM = '';
+
+      // Parenthesized GS1: (01)08901234000035(10)PD2608(17)271100
+      const p01 = text.match(/\(01\)(\d{13,14})/);
+      if (p01) {
+        barcode = p01[1].length === 14 && p01[1].startsWith('0') ? p01[1].slice(1) : p01[1];
+        const p10 = text.match(/\(10\)([^\(]+)/);
+        const p17 = text.match(/\(17\)(\d{6})/);
+        if (p10) batchNo = p10[1].trim().toUpperCase();
+        if (p17) expiryYYYYMM = `20${p17[1].slice(0, 2)}-${p17[1].slice(2, 4)}`;
+        return { barcode, batchNo, expiryYYYYMM, isGS1: true };
+      }
+
+      // Unparenthesized GS1: 010890123400003510PD260817271100
+      const u01 = text.match(/^01(\d{14})(.*)$/);
+      if (u01) {
+        barcode = u01[1].startsWith('0') ? u01[1].slice(1) : u01[1];
+        const rest = u01[2];
+        const m17 = rest.match(/17(\d{6})/);
+        if (m17) expiryYYYYMM = `20${m17[1].slice(0, 2)}-${m17[1].slice(2, 4)}`;
+        const m10 = rest.match(/10([A-Za-z0-9\-]{2,14}?)(?=17\d{6}|21|$)/);
+        if (m10) batchNo = m10[1].toUpperCase();
+        return { barcode, batchNo, expiryYYYYMM, isGS1: true };
+      }
+
+      return { barcode, batchNo, expiryYYYYMM, isGS1: false };
+    }
+
+    function normSalt(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9+]/g, ''); }
+    function parseExpiry(ym) { if (!ym || !ym.includes('-')) return new Date(2099, 11, 31); const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0, 23, 59, 59); }
+    function getExpiryInfo(ym) { const days = Math.ceil((parseExpiry(ym) - new Date()) / 86400000); return { status: days < 0 ? 'expired' : days <= 90 ? 'near' : 'valid', days }; }
+    function getValidBatchesFEFO(med) { return [...(med.batches || [])].filter(b => b.unitStock > 0 && getExpiryInfo(b.expiry).status !== 'expired').sort((a, b) => parseExpiry(a.expiry) - parseExpiry(b.expiry)); }
+    function getTotalUnits(med) { return (med.batches || []).reduce((s, b) => s + (b.unitStock || 0), 0); }
+    function fmtStock(u, ups) { if (ups <= 1) return `${u} Pack`; const s = Math.floor(u / ups), l = u % ups; return l === 0 ? `${s} Str` : `${s} Str + ${l} Tab`; }
+    function getSubstitutes(t) { const n = normSalt(t.salt); return n ? appState.medicines.filter(m => m.id !== t.id && normSalt(m.salt) === n && getValidBatchesFEFO(m).length > 0) : []; }
+    function getCustomerBalance(cid) {
+      let d = 0, c = 0;
+      appState.khataEntries.forEach(e => { if (e.customerId === cid) { if (e.type === 'debit') d += +e.amount || 0; else c += +e.amount || 0; } });
+      return Math.max(0, d - c);
+    }
+    function fmtINR(n) { return '₹' + (Number(n) || 0).toFixed(2); }
+    function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function cleanPhone(p) { const d = String(p || '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : d; }
+    function copyText(txt) { const t = document.createElement('textarea'); t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'error' ? 'bg-rose-900 border-rose-400' : type === 'warning' ? 'bg-amber-900 border-amber-400' : 'bg-slate-900 border-emerald-400';
+      el.className = `pointer-events-auto border-l-4 ${cls} text-white px-3.5 py-2.5 rounded-xl shadow-xl text-xs font-semibold`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2800);
+    }
+
+    function feedbackBeep() {
+      if (navigator.vibrate) navigator.vibrate(75);
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 1150; g.gain.value = 0.09;
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.1);
+      } catch {}
+    }
+
+    function syncHeaderUI() { document.getElementById('hdr-store-name').textContent = appState.storeSettings.storeName; }
+
+    // =========================================================================
+    // 5. UNIVERSAL CAMERA BARCODE & QR SCANNER (html5-qrcode)
+    // =========================================================================
+    async function openScanner(context = 'pos') {
+      scannerContext = context;
+      torchOn = false;
+      document.getElementById('scanner-title').textContent =
+        context === 'purchase' ? 'Scan Strip (Purchase Entry)'
+        : context === 'stock-modal' ? 'Scan Strip Barcode'
+        : 'Scan Medicine (POS Billing)';
+      document.getElementById('scanner-status').textContent = 'Starting rear camera...';
+      document.getElementById('scanner-offline-msg').classList.add('hidden');
+      document.getElementById('torch-btn').classList.add('hidden');
+      document.getElementById('photo-scan-label').classList.add('col-span-2');
+      document.getElementById('manual-scan-input').value = '';
+      document.getElementById('scanner-sheet').classList.remove('hidden');
+
+      if (typeof Html5Qrcode === 'undefined') {
+        document.getElementById('scanner-status').textContent = 'Offline mode — use Manual Entry or Demo Chips';
+        document.getElementById('scanner-offline-msg').classList.remove('hidden');
+        return;
+      }
+
+      try {
+        html5QrCode = new Html5Qrcode('qr-reader');
+        const formats = [
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8,
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.CODE_39,
+          Html5QrcodeSupportedFormats.UPC_A,
+          Html5QrcodeSupportedFormats.UPC_E,
+          Html5QrcodeSupportedFormats.ITF,
+          Html5QrcodeSupportedFormats.QR_CODE,
+          Html5QrcodeSupportedFormats.DATA_MATRIX
+        ];
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 12, qrbox: { width: 240, height: 150 }, formatsToSupport: formats },
+          (decodedText) => handleDecodedText(decodedText),
+          () => {}
+        );
+        scannerRunning = true;
+        document.getElementById('scanner-status').textContent = 'Live — point at strip barcode or GS1 QR';
+
+        // Check Torch capability
+        try {
+          const caps = html5QrCode.getRunningTrackCameraCapabilities();
+          if (caps && caps.torchFeature && caps.torchFeature().isSupported()) {
+            document.getElementById('torch-btn').classList.remove('hidden');
+            document.getElementById('photo-scan-label').classList.remove('col-span-2');
+          }
+        } catch {}
+      } catch {
+        document.getElementById('scanner-status').textContent = 'Camera blocked or unavailable';
+        document.getElementById('scanner-offline-msg').classList.remove('hidden');
+      }
+    }
+
+    async function closeScanner() {
+      if (html5QrCode) {
+        try {
+          if (scannerRunning) await html5QrCode.stop();
+          await html5QrCode.clear();
+        } catch {}
+        html5QrCode = null;
+      }
+      scannerRunning = false;
+      torchOn = false;
+      document.getElementById('scanner-sheet').classList.add('hidden');
+    }
+
+    async function toggleTorch() {
+      if (!html5QrCode || !scannerRunning) return;
+      try {
+        torchOn = !torchOn;
+        await html5QrCode.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
+        document.getElementById('torch-btn').textContent = `Torch: ${torchOn ? 'ON' : 'OFF'}`;
+      } catch {
+        showToast('Torch not supported on this device.', 'warning');
+      }
+    }
+
+    async function handlePhotoScan(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('Scanner library not loaded offline.', 'error');
+        return;
+      }
+      try {
+        if (scannerRunning && html5QrCode) { await html5QrCode.stop(); scannerRunning = false; }
+        const fileScanner = new Html5Qrcode('qr-reader');
+        const decoded = await fileScanner.scanFile(file, false);
+        handleDecodedText(decoded);
+      } catch {
+        showToast('No barcode or QR code found in photo.', 'error');
+      }
+      e.target.value = '';
+    }
+
+    function handleManualScanSubmit(e) {
+      e.preventDefault();
+      const val = document.getElementById('manual-scan-input').value.trim();
+      if (val) handleDecodedText(val);
+    }
+
+    async function handleDecodedText(rawText) {
+      feedbackBeep();
+      await closeScanner();
+      const parsed = parseGS1PharmaCode(rawText);
+      const med = appState.medicines.find(m => m.barcode && m.barcode === parsed.barcode);
+
+      if (scannerContext === 'stock-modal') {
+        document.getElementById('nm-barcode').value = parsed.barcode;
+        showToast(`Barcode ${parsed.barcode} captured!`, 'success');
+        return;
+      }
+
+      if (scannerContext === 'purchase') {
+        document.getElementById('pur-barcode').value = parsed.barcode;
+        if (parsed.batchNo) document.getElementById('pur-batch').value = parsed.batchNo;
+        if (parsed.expiryYYYYMM) document.getElementById('pur-exp').value = parsed.expiryYYYYMM;
+
+        if (med) {
+          document.getElementById('pur-med-id').value = med.id;
+          prefillPurchaseFields();
+          document.getElementById('pur-unlinked-banner').classList.add('hidden');
+          showToast(parsed.isGS1 ? `GS1 QR: ${med.name} (B:${parsed.batchNo}, E:${parsed.expiryYYYYMM})` : `Matched ${med.name}!`, 'success');
+        } else {
+          document.getElementById('pur-unlinked-code').textContent = parsed.barcode;
+          document.getElementById('pur-unlinked-banner').classList.remove('hidden');
+          showToast('Unlinked barcode — link to selected medicine or create new.', 'warning');
+        }
+        return;
+      }
+
+      // POS Context
+      if (med) {
+        const valid = getValidBatchesFEFO(med);
+        if (valid.length > 0) {
+          addToCart(med.id);
+        } else if (getTotalUnits(med) === 0 && getSubstitutes(med).length > 0) {
+          showToast(`${med.name} is out of stock — showing substitutes!`, 'warning');
+          openSubSheet(med.id, null);
+        } else {
+          showToast(`${med.name} is out of stock or expired!`, 'error');
+        }
+      } else {
+        openLinkBarcodeSheet(parsed.barcode);
+      }
+    }
+
+    // POS Scan-to-Link Unknown Barcode Sheet
+    function openLinkBarcodeSheet(barcode) {
+      pendingUnknownBarcode = barcode;
+      document.getElementById('link-barcode-sub').textContent = `Barcode: ${barcode}`;
+      document.getElementById('link-med-search').value = '';
+      renderLinkBarcodeList();
+      document.getElementById('link-barcode-sheet').classList.remove('hidden');
+    }
+
+    function closeLinkBarcodeSheet() { document.getElementById('link-barcode-sheet').classList.add('hidden'); }
+
+    function renderLinkBarcodeList() {
+      const q = (document.getElementById('link-med-search').value || '').trim().toLowerCase();
+      const list = appState.medicines.filter(m => !q || m.name.toLowerCase().includes(q) || m.salt.toLowerCase().includes(q));
+      document.getElementById('link-med-list').innerHTML = list.map(m => `
+        <button onclick="confirmLinkBarcodeAndAdd('${m.id}')" class="w-full text-left bg-slate-50 hover:bg-emerald-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-sm text-slate-900">${esc(m.name)}</div>
+            <div class="text-[11px] text-slate-500">${esc(m.salt)}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold shrink-0">Link & Add</span>
+        </button>
+      `).join('');
+    }
+
+    async function confirmLinkBarcodeAndAdd(medId) {
+      const med = appState.medicines.find(m => m.id === medId);
+      if (!med) return;
+      med.barcode = pendingUnknownBarcode;
+      await persistAppState();
+      closeLinkBarcodeSheet();
+      showToast(`Linked ${pendingUnknownBarcode} to ${med.name}!`, 'success');
+      addToCart(med.id);
+      renderPOSList();
+    }
+
+    // =========================================================================
+    // 6. NAVIGATION & POS BILLING
+    // =========================================================================
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.bnav-btn').forEach(b => {
+        const on = b.dataset.tab === tab;
+        b.className = `bnav-btn flex flex-col items-center justify-center gap-0.5 ${on ? 'text-emerald-700 font-extrabold' : 'text-slate-500 font-medium'}`;
+      });
+      if (tab === 'pos') renderPOSList();
+      else if (tab === 'stock') renderStockList();
+      else if (tab === 'purchase') { populatePurchaseDropdown(); renderRecentPurchases(); }
+      else if (tab === 'khata') renderKhataList();
+      else if (tab === 'more') switchMoreSub('sales');
+      updateFloatingCartBar();
+    }
+
+    function quickSearchPOS(t) { document.getElementById('pos-search').value = t; renderPOSList(); }
+    function clearPOSSearch() { document.getElementById('pos-search').value = ''; renderPOSList(); }
+
+    function renderPOSList() {
+      const q = (document.getElementById('pos-search').value || '').trim().toLowerCase();
+      document.getElementById('pos-clear-btn').classList.toggle('hidden', !q);
+      const list = appState.medicines.filter(m => !q || m.name.toLowerCase().includes(q) || m.salt.toLowerCase().includes(q) || (m.barcode || '').includes(q) || (m.batches || []).some(b => b.batchNo.toLowerCase().includes(q)));
+      const box = document.getElementById('pos-medicine-list');
+      if (!list.length) { box.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-sm">No medicines found.</div>`; return; }
+
+      box.innerHTML = list.map(med => {
+        const valid = getValidBatchesFEFO(med), fefo = valid[0], total = getTotalUnits(med);
+        const isOut = total === 0, onlyExp = total > 0 && !fefo, subs = getSubstitutes(med);
+        let badge = isOut ? `<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-extrabold">OUT OF STOCK</span>`
+          : onlyExp ? `<span class="px-1.5 py-0.5 rounded bg-rose-700 text-white text-[10px] font-extrabold">EXPIRED</span>`
+          : getExpiryInfo(fefo.expiry).status === 'near' ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">Near Exp: ${fefo.expiry}</span>`
+          : `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[10px] font-bold">Exp: ${fefo.expiry}</span>`;
+
+        let btn = isOut && subs.length > 0 ? `<button onclick="openSubSheet('${med.id}',null)" class="h-11 px-3 rounded-xl bg-amber-500 text-white text-xs font-extrabold shadow">Substitutes (${subs.length})</button>`
+          : onlyExp ? `<button onclick="showToast('${esc(med.name)} is EXPIRED and blocked!','error')" class="h-11 px-3 rounded-xl bg-rose-100 text-rose-800 text-xs font-extrabold">Blocked</button>`
+          : isOut ? `<span class="text-xs text-slate-400 font-bold">0 Stock</span>`
+          : `<button onclick="addToCart('${med.id}')" class="h-11 px-4 rounded-xl bg-emerald-600 active:scale-95 text-white text-xs font-extrabold shadow">+ Add</button>`;
+
+        return `<div class="bg-white rounded-2xl border ${isOut || onlyExp ? 'border-rose-200' : 'border-slate-200'} p-3.5 flex items-center justify-between gap-2.5">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-extrabold text-slate-900 text-sm">${esc(med.name)}</span>
+              ${med.schedule !== 'General' ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-extrabold">Sch ${esc(med.schedule)}</span>` : ''}
+              ${badge}
+            </div>
+            <div class="text-xs text-slate-500 truncate mt-0.5">${esc(med.salt)}</div>
+            <div class="flex items-center gap-3 mt-1 text-xs">
+              <span class="font-mono font-extrabold text-slate-900">${fefo ? fmtINR(fefo.mrp) : '-'}</span>
+              <span class="font-semibold ${total > 0 && !onlyExp ? 'text-emerald-700' : 'text-rose-600'}">${fmtStock(total, med.unitsPerStrip)}</span>
+              <span class="text-slate-400 font-mono text-[11px]">${esc(med.rack || '')}</span>
+            </div>
+          </div>
+          <div class="shrink-0">${btn}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function addToCart(medId) {
+      const med = appState.medicines.find(m => m.id === medId);
+      const valid = med ? getValidBatchesFEFO(med) : [];
+      if (!valid.length) { showToast('No valid unexpired stock.', 'error'); return; }
+      const fefo = valid[0];
+      const ex = cart.find(c => c.medId === med.id && c.batchId === fefo.batchId);
+      if (ex) {
+        const mult = ex.unitMode === 'strip' ? med.unitsPerStrip : 1;
+        if ((ex.qty + 1) * mult > fefo.unitStock) { showToast('Max stock reached.', 'warning'); return; }
+        ex.qty += 1;
+      } else {
+        cart.push({ cartId: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), medId: med.id, batchId: fefo.batchId, unitMode: 'strip', qty: 1 });
+      }
+      updateFloatingCartBar();
+      showToast(`Added ${med.name} (${fefo.batchNo})`, 'success');
+    }
+
+    function openSubSheet(medId, swapCartId) {
+      const target = appState.medicines.find(m => m.id === medId);
+      if (!target) return;
+      const subs = getSubstitutes(target);
+      document.getElementById('sub-sheet-subtitle').textContent = `${target.name} • ${target.salt}`;
+      document.getElementById('sub-sheet-body').innerHTML = subs.length ? subs.map(s => {
+        const fefo = getValidBatchesFEFO(s)[0];
+        return `<div class="bg-white rounded-2xl border border-slate-200 p-3.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-extrabold text-sm text-slate-900">${esc(s.name)}</div>
+            <div class="text-[11px] text-slate-500">B:${esc(fefo.batchNo)} • E:${fefo.expiry} • ${fmtStock(getTotalUnits(s), s.unitsPerStrip)}</div>
+            <div class="font-mono font-extrabold text-emerald-700 text-sm mt-0.5">${fmtINR(fefo.mrp)}</div>
+          </div>
+          <button onclick="pickSubstitute('${s.id}', ${swapCartId ? `'${swapCartId}'` : 'null'})" class="h-11 px-4 rounded-xl bg-amber-500 text-white text-xs font-extrabold">${swapCartId ? 'Swap' : '+ Add'}</button>
+        </div>`;
+      }).join('') : `<div class="text-center text-xs text-slate-400 py-6">No in-stock substitutes found.</div>`;
+      document.getElementById('sub-sheet').classList.remove('hidden');
+    }
+
+    function pickSubstitute(subId, swapCartId) {
+      if (swapCartId) cart = cart.filter(c => c.cartId !== swapCartId);
+      addToCart(subId);
+      closeSubSheet();
+      if (swapCartId) renderCartSheet();
+    }
+    function closeSubSheet() { document.getElementById('sub-sheet').classList.add('hidden'); }
+
+    // =========================================================================
+    // 7. CART & CHECKOUT
+    // =========================================================================
+    function calcCart() {
+      const discPct = Math.min(100, Math.max(0, parseFloat(document.getElementById('chk-disc')?.value) || 0));
+      let gross = 0, taxable = 0, cgst = 0, sgst = 0, net = 0;
+      const lines = cart.map(it => {
+        const med = appState.medicines.find(m => m.id === it.medId);
+        const b = med.batches.find(x => x.batchId === it.batchId);
+        const rate = it.unitMode === 'strip' ? b.mrp : (b.mrp / med.unitsPerStrip);
+        const lineGross = rate * it.qty;
+        const lineNet = lineGross * (1 - discPct / 100);
+        const gstRate = Number(med.gst) || 0;
+        const lineTaxable = gstRate > 0 ? lineNet / (1 + gstRate / 100) : lineNet;
+        const lineGst = lineNet - lineTaxable;
+        const unitsDeducted = it.unitMode === 'strip' ? it.qty * med.unitsPerStrip : it.qty;
+        gross += lineGross; taxable += lineTaxable; cgst += lineGst / 2; sgst += lineGst / 2; net += lineNet;
+        return { ...it, medName: med.name, hsn: med.hsn, schedule: med.schedule, unitsPerStrip: med.unitsPerStrip, batchNo: b.batchNo, expiry: b.expiry, rate, lineGross, lineNet, gstRate, lineTaxable, cgst: lineGst / 2, sgst: lineGst / 2, unitsDeducted };
+      });
+      return { lines, discPct, gross, taxable, cgst, sgst, grandTotal: Math.round(net) };
+    }
+
+    function updateFloatingCartBar() {
+      const bar = document.getElementById('floating-cart-bar');
+      const isPOS = !document.getElementById('tab-pos').classList.contains('hidden');
+      if (!cart.length || !isPOS) { bar.classList.add('hidden'); return; }
+      const c = calcCart();
+      document.getElementById('float-cart-count').textContent = cart.length;
+      document.getElementById('float-cart-total').textContent = fmtINR(c.grandTotal);
+      bar.classList.remove('hidden');
+    }
+
+    function openCartSheet() { populateCheckoutKhataSelect(); renderCartSheet(); document.getElementById('cart-sheet').classList.remove('hidden'); }
+    function closeCartSheet() { document.getElementById('cart-sheet').classList.add('hidden'); }
+    function clearCart() { cart = []; document.getElementById('chk-disc').value = 0; document.getElementById('chk-patient').value = ''; document.getElementById('chk-phone').value = ''; document.getElementById('chk-doctor').value = ''; closeCartSheet(); updateFloatingCartBar(); }
+
+    function stepCartQty(id, delta) {
+      const it = cart.find(c => c.cartId === id);
+      if (!it) return;
+      const med = appState.medicines.find(m => m.id === it.medId), b = med.batches.find(x => x.batchId === it.batchId);
+      const next = it.qty + delta;
+      if (next <= 0) { cart = cart.filter(c => c.cartId !== id); if (!cart.length) closeCartSheet(); }
+      else {
+        const mult = it.unitMode === 'strip' ? med.unitsPerStrip : 1;
+        if (next * mult > b.unitStock) { showToast(`Only ${fmtStock(b.unitStock, med.unitsPerStrip)} available.`, 'warning'); return; }
+        it.qty = next;
+      }
+      updateFloatingCartBar(); renderCartSheet();
+    }
+
+    function toggleCartUnitMode(id, mode) {
+      const it = cart.find(c => c.cartId === id);
+      if (!it) return;
+      const med = appState.medicines.find(m => m.id === it.medId), b = med.batches.find(x => x.batchId === it.batchId);
+      it.unitMode = mode;
+      const maxQ = mode === 'strip' ? Math.floor(b.unitStock / med.unitsPerStrip) : b.unitStock;
+      if (it.qty > maxQ) it.qty = Math.max(1, maxQ);
+      updateFloatingCartBar(); renderCartSheet();
+    }
+
+    function renderCartSheet() {
+      const c = calcCart();
+      document.getElementById('cart-sheet-sub').textContent = `${cart.length} items in bill`;
+      const hasSch = c.lines.some(l => l.schedule !== 'General');
+      document.getElementById('cart-items-container').innerHTML = c.lines.map(l => {
+        const med = appState.medicines.find(m => m.id === l.medId), subs = getSubstitutes(med);
+        return `<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+          <div class="flex justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-sm text-slate-900 flex items-center gap-1.5 flex-wrap">
+                <span>${esc(l.medName)}</span>
+                ${l.schedule !== 'General' ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-extrabold">Sch ${esc(l.schedule)}</span>` : ''}
+                ${subs.length ? `<button onclick="openSubSheet('${l.medId}','${l.cartId}')" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">Swap</button>` : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 font-mono">B:${esc(l.batchNo)} • E:${l.expiry} • ${fmtINR(l.rate)}</div>
+            </div>
+            <div class="font-mono font-extrabold text-sm">${fmtINR(l.lineNet)}</div>
+          </div>
+          <div class="flex items-center justify-between">
+            ${med.unitsPerStrip > 1 ? `<div class="flex bg-slate-200 rounded-xl p-0.5 text-[11px] font-bold">
+              <button onclick="toggleCartUnitMode('${l.cartId}','strip')" class="px-2.5 py-1 rounded-lg ${l.unitMode === 'strip' ? 'bg-white text-slate-900' : 'text-slate-600'}">Strip (${med.unitsPerStrip})</button>
+              <button onclick="toggleCartUnitMode('${l.cartId}','loose')" class="px-2.5 py-1 rounded-lg ${l.unitMode === 'loose' ? 'bg-white text-slate-900' : 'text-slate-600'}">Loose</button>
+            </div>` : `<span class="text-[11px] font-bold text-slate-500 bg-slate-200 px-2 py-1 rounded-lg">Pack</span>`}
+            <div class="flex items-center gap-2">
+              <button onclick="stepCartQty('${l.cartId}',-1)" class="w-9 h-9 rounded-xl bg-white border border-slate-300 font-extrabold">−</button>
+              <span class="w-6 text-center font-mono font-extrabold text-sm">${l.qty}</span>
+              <button onclick="stepCartQty('${l.cartId}',1)" class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-extrabold">+</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('chk-gross').textContent = fmtINR(c.gross);
+      document.getElementById('chk-taxable').textContent = fmtINR(c.taxable);
+      document.getElementById('chk-gst').textContent = `${fmtINR(c.cgst)} + ${fmtINR(c.sgst)}`;
+      document.getElementById('chk-grand').textContent = fmtINR(c.grandTotal);
+      document.getElementById('cart-schedule-box').classList.toggle('border-rose-400', hasSch);
+      document.getElementById('cart-sch-pill').classList.toggle('hidden', !hasSch);
+      if (paymentMode === 'Split') syncSplitUPI();
+      if (paymentMode === 'Khata') updateKhataDuePreview();
+    }
+
+    function setPaymentMode(mode) {
+      paymentMode = mode;
+      document.querySelectorAll('.pm-btn').forEach(b => {
+        const on = b.dataset.pm === mode;
+        b.className = `pm-btn h-11 rounded-xl text-xs ${on ? 'font-extrabold border-2 border-emerald-600 bg-emerald-50 text-emerald-900' : 'font-bold border border-slate-300 bg-white text-slate-700'}`;
+      });
+      document.getElementById('chk-split-panel').classList.toggle('hidden', mode !== 'Split');
+      document.getElementById('chk-khata-panel').classList.toggle('hidden', mode !== 'Khata');
+      if (mode === 'Split') syncSplitUPI();
+      if (mode === 'Khata') { populateCheckoutKhataSelect(); syncKhataCustomerToCheckout(); updateKhataDuePreview(); }
+    }
+
+    function syncSplitUPI() { const c = calcCart(); const cash = Math.min(c.grandTotal, Math.max(0, parseFloat(document.getElementById('chk-split-cash').value) || 0)); document.getElementById('chk-split-upi').value = Math.max(0, c.grandTotal - cash).toFixed(2); }
+    function populateCheckoutKhataSelect() { document.getElementById('chk-khata-cust').innerHTML = appState.khataCustomers.map(c => `<option value="${c.id}">${esc(c.name)} (${esc(c.phone)}) — Due ₹${getCustomerBalance(c.id).toFixed(0)}</option>`).join(''); }
+    function syncKhataCustomerToCheckout() { const c = appState.khataCustomers.find(x => x.id === document.getElementById('chk-khata-cust').value); if (c) { document.getElementById('chk-patient').value = c.name; document.getElementById('chk-phone').value = c.phone; } }
+    function updateKhataDuePreview() { const c = calcCart(); const paid = Math.max(0, parseFloat(document.getElementById('chk-khata-paid').value) || 0); document.getElementById('chk-khata-due').textContent = fmtINR(Math.max(0, c.grandTotal - paid)); }
+
+    async function completeCheckout() {
+      if (!cart.length) return;
+      const c = calcCart();
+      const hasSch = c.lines.some(l => l.schedule !== 'General');
+      const patient = document.getElementById('chk-patient').value.trim();
+      const phone = document.getElementById('chk-phone').value.trim();
+      const doctor = document.getElementById('chk-doctor').value.trim();
+      if (hasSch && (!patient || !phone || !doctor)) { showToast('Schedule H/H1/X requires Patient, Phone & Doctor.', 'error'); return; }
+
+      for (const l of c.lines) {
+        const b = appState.medicines.find(m => m.id === l.medId)?.batches.find(x => x.batchId === l.batchId);
+        if (!b || b.unitStock < l.unitsDeducted) { showToast(`Insufficient stock for ${l.medName}`, 'error'); return; }
+      }
+
+      let khataCustId = null, paidNow = c.grandTotal, khataAdded = 0, khataBalAfter = 0;
+      if (paymentMode === 'Khata') {
+        khataCustId = document.getElementById('chk-khata-cust').value;
+        if (!khataCustId) { showToast('Select a Khata customer.', 'error'); return; }
+        paidNow = Math.min(c.grandTotal, Math.max(0, parseFloat(document.getElementById('chk-khata-paid').value) || 0));
+        khataAdded = c.grandTotal - paidNow;
+      }
+
+      c.lines.forEach(l => { appState.medicines.find(m => m.id === l.medId).batches.find(x => x.batchId === l.batchId).unitStock -= l.unitsDeducted; });
+      const invoiceNo = `RMS-${new Date().getFullYear()}-${String(appState.invoiceCounter).padStart(4, '0')}`;
+      appState.invoiceCounter += 1;
+
+      if (paymentMode === 'Khata' && khataCustId) {
+        const today = new Date().toISOString().slice(0, 10);
+        appState.khataEntries.push({ id: 'ke_' + Date.now(), customerId: khataCustId, date: today, type: 'debit', amount: c.grandTotal, mode: 'Bill', ref: invoiceNo, note: `POS Bill (${c.lines.length} items)` });
+        if (paidNow > 0) appState.khataEntries.push({ id: 'ke_' + (Date.now() + 1), customerId: khataCustId, date: today, type: 'credit', amount: paidNow, mode: document.getElementById('chk-khata-mode').value, ref: invoiceNo, note: 'Upfront payment' });
+        khataBalAfter = getCustomerBalance(khataCustId);
+      }
+
+      const sale = { id: 'inv_' + Date.now(), invoiceNo, dateISO: new Date().toISOString(), patientName: patient || 'Walk-in Customer', patientPhone: phone || '', doctorName: doctor || '-', paymentMode, khataCustId, paidNow, khataAdded, khataBalAfter, status: 'Completed', ...c };
+      appState.sales.unshift(sale);
+      await persistAppState();
+      clearCart();
+      setPaymentMode('Cash');
+      renderPOSList();
+      showToast(`Invoice ${invoiceNo} saved!`, 'success');
+      openInvoiceSheet(sale);
+    }
+
+    // =========================================================================
+    // 8. INVOICE MODAL (80MM THERMAL / A4 PREVIEW + WHATSAPP SHARE)
+    // =========================================================================
+    function buildWhatsAppBillText(inv) {
+      const s = appState.storeSettings;
+      const items = inv.lines.map((l, i) => `${i + 1}. ${l.medName} [B:${l.batchNo} E:${l.expiry}] x${l.qty}${l.unitMode === 'strip' ? 'Str' : 'Tab'} = ₹${l.lineNet.toFixed(2)}`).join('\n');
+      let t = `*${s.storeName}*\n${s.address}\nPh: ${s.phone}\nGSTIN: ${s.gstin}\n--------------------\n*Bill:* ${inv.invoiceNo} | ${new Date(inv.dateISO).toLocaleDateString('en-IN')}\n*Patient:* ${inv.patientName}\n--------------------\n${items}\n--------------------\nCGST: ₹${inv.cgst.toFixed(2)} | SGST: ₹${inv.sgst.toFixed(2)}\n*GRAND TOTAL: ₹${inv.grandTotal.toFixed(2)}*\nPaid (${inv.paymentMode}): ₹${(inv.paidNow ?? inv.grandTotal).toFixed(2)}\n`;
+      if (inv.khataAdded > 0) t += `*Added to Khata:* ₹${inv.khataAdded.toFixed(2)}\n*Total Khata Due:* ₹${(inv.khataBalAfter || inv.khataAdded).toFixed(2)}\n`;
+      return t + `--------------------\nThank you! Get well soon.`;
+    }
+
+    function openInvoiceSheet(inv) {
+      activeInvoice = inv;
+      document.getElementById('inv-sheet-title').textContent = `Bill ${inv.invoiceNo}`;
+      document.getElementById('inv-wa-phone').value = cleanPhone(inv.patientPhone);
+      setInvoicePreviewMode(appState.storeSettings.printSize || '80mm');
+      document.getElementById('invoice-sheet').classList.remove('hidden');
+    }
+
+    function setInvoicePreviewMode(mode) {
+      activeInvoicePreviewMode = mode;
+      document.getElementById('inv-fmt-80').className = `px-2 py-0.5 rounded text-[10px] ${mode === '80mm' ? 'bg-white text-emerald-900 font-extrabold' : 'bg-emerald-800 text-emerald-100 font-bold'}`;
+      document.getElementById('inv-fmt-a4').className = `px-2 py-0.5 rounded text-[10px] ${mode === 'A4' ? 'bg-white text-emerald-900 font-extrabold' : 'bg-emerald-800 text-emerald-100 font-bold'}`;
+      document.getElementById('inv-preview-box').innerHTML = buildInvoiceHTML(activeInvoice, mode);
+    }
+
+    function buildInvoiceHTML(inv, mode) {
+      const s = appState.storeSettings;
+      if (mode === '80mm') {
+        return `<div class="font-mono text-[11px] leading-snug max-w-[80mm] mx-auto">
+          <div class="text-center border-b border-dashed border-slate-400 pb-1.5">
+            <div class="font-extrabold text-sm">${esc(s.storeName)}</div>
+            <div class="text-[10px]">${esc(s.address)} | Ph: ${esc(s.phone)}</div>
+            <div class="text-[10px]">GSTIN: ${esc(s.gstin)} | DL: ${esc(s.dlNumbers)}</div>
+          </div>
+          <div class="py-1 border-b border-dashed border-slate-400 text-[10px]">Bill: <strong>${esc(inv.invoiceNo)}</strong> | ${new Date(inv.dateISO).toLocaleDateString('en-IN')}<br/>Patient: ${esc(inv.patientName)}</div>
+          <div class="py-1 border-b border-dashed border-slate-400 space-y-1">
+            ${inv.lines.map(l => `<div class="flex justify-between"><span>${esc(l.medName)} (${l.qty}${l.unitMode === 'strip' ? 'Str' : 'Tab'})</span><strong>${l.lineNet.toFixed(2)}</strong></div>`).join('')}
+          </div>
+          <div class="pt-1 text-right">
+            <div class="text-[10px]">CGST: ₹${inv.cgst.toFixed(2)} | SGST: ₹${inv.sgst.toFixed(2)}</div>
+            <div class="text-sm font-extrabold">TOTAL: ₹${inv.grandTotal.toFixed(2)} (${esc(inv.paymentMode)})</div>
+          </div>
+        </div>`;
+      }
+      return `<div class="font-sans text-[11px] border border-slate-400 p-3">
+        <div class="flex justify-between border-b border-slate-400 pb-2 mb-2">
+          <div><strong class="text-sm">${esc(s.storeName)}</strong><div>${esc(s.address)}</div><div>Ph: ${esc(s.phone)}</div></div>
+          <div class="text-right"><strong>GST TAX INVOICE</strong><div>GSTIN: ${esc(s.gstin)}</div><div>DL: ${esc(s.dlNumbers)}</div></div>
+        </div>
+        <div class="flex justify-between mb-2"><div>Patient: <strong>${esc(inv.patientName)}</strong> | Dr: ${esc(inv.doctorName)}</div><div>Bill: <strong>${esc(inv.invoiceNo)}</strong></div></div>
+        <table class="w-full text-left border-collapse text-[10px]">
+          <thead><tr class="border-y border-slate-400 bg-slate-100"><th class="py-1">Medicine</th><th>Batch</th><th>Exp</th><th class="text-right">Qty</th><th class="text-right">GST</th><th class="text-right">Amt</th></tr></thead>
+          <tbody>${inv.lines.map(l => `<tr class="border-b border-slate-200"><td class="py-1 font-semibold">${esc(l.medName)}</td><td>${esc(l.batchNo)}</td><td>${l.expiry}</td><td class="text-right">${l.qty}${l.unitMode === 'strip' ? 'S' : 'T'}</td><td class="text-right">${l.gstRate}%</td><td class="text-right font-bold">${l.lineNet.toFixed(2)}</td></tr>`).join('')}</tbody>
+        </table>
+        <div class="flex justify-between pt-2 mt-1 border-t border-slate-400">
+          <div>Taxable: ₹${inv.taxable.toFixed(2)} | CGST: ₹${inv.cgst.toFixed(2)} | SGST: ₹${inv.sgst.toFixed(2)}</div>
+          <strong class="text-sm">NET: ₹${inv.grandTotal.toFixed(2)}</strong>
+        </div>
+      </div>`;
+    }
+
+    function closeInvoiceSheet() { document.getElementById('invoice-sheet').classList.add('hidden'); }
+    function shareInvoiceWhatsApp() {
+      const p = cleanPhone(document.getElementById('inv-wa-phone').value);
+      if (p.length !== 10) { showToast('Enter a valid 10-digit WhatsApp number.', 'warning'); return; }
+      window.open(`https://wa.me/91${p}?text=${encodeURIComponent(buildWhatsAppBillText(activeInvoice))}`, '_blank');
+    }
+    function copyInvoiceText() { copyText(buildWhatsAppBillText(activeInvoice)); showToast('Bill text copied!', 'success'); }
+    function printActiveInvoice() { document.getElementById('print-area').innerHTML = buildInvoiceHTML(activeInvoice, activeInvoicePreviewMode); window.print(); }
+
+    // =========================================================================
+    // 9. STOCK & MEDICINE MASTER
+    // =========================================================================
+    function setStockFilter(f) {
+      stockFilter = f;
+      document.querySelectorAll('.sf-btn').forEach(b => {
+        const on = b.dataset.sf === f;
+        b.className = `sf-btn h-9 px-3.5 rounded-full text-xs font-bold whitespace-nowrap ${on ? 'bg-slate-900 text-white' : 'bg-white border border-slate-300 text-slate-700'}`;
+      });
+      renderStockList();
+    }
+
+    function renderStockList() {
+      const q = (document.getElementById('stock-search').value || '').trim().toLowerCase();
+      let ptrVal = 0, mrpVal = 0;
+      const cards = [];
+      appState.medicines.forEach(med => {
+        const total = getTotalUnits(med), isOut = total === 0, isLow = total / med.unitsPerStrip <= med.minStrips;
+        (med.batches || []).forEach(b => { ptrVal += (b.unitStock / med.unitsPerStrip) * (b.ptr || 0); mrpVal += (b.unitStock / med.unitsPerStrip) * (b.mrp || 0); });
+        const hasNear = (med.batches || []).some(b => b.unitStock > 0 && getExpiryInfo(b.expiry).status === 'near');
+        const hasExp = (med.batches || []).some(b => b.unitStock > 0 && getExpiryInfo(b.expiry).status === 'expired');
+        if (stockFilter === 'low' && !isLow) return;
+        if (stockFilter === 'near' && !hasNear) return;
+        if (stockFilter === 'expired' && !hasExp) return;
+        if (q && !`${med.name} ${med.salt} ${med.barcode || ''} ${med.rack}`.toLowerCase().includes(q)) return;
+
+        cards.push(`<div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-sm text-slate-900">${esc(med.name)} <span class="text-[11px] font-mono text-slate-400">(${med.gst}%)</span></div>
+              <div class="text-xs text-slate-500">${esc(med.salt)} • Rack ${esc(med.rack || '-')}</div>
+              ${med.barcode ? `<div class="text-[10px] font-mono text-emerald-700 mt-0.5">Barcode: ${esc(med.barcode)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-lg text-xs font-extrabold ${isOut ? 'bg-rose-100 text-rose-700' : isLow ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${fmtStock(total, med.unitsPerStrip)}</span>
+              <button onclick="openMedicineModal('${med.id}')" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">Edit</button>
+            </div>
+          </div>
+          <div class="space-y-1">${(med.batches || []).map(b => `<div class="flex justify-between text-[11px] font-mono px-2 py-1 rounded-lg bg-slate-50 border border-slate-200"><span>B:${esc(b.batchNo)} • E:${b.expiry}</span><span>PTR ₹${b.ptr} | MRP ₹${b.mrp} • <strong>${fmtStock(b.unitStock, med.unitsPerStrip)}</strong></span></div>`).join('')}</div>
+        </div>`);
+      });
+      document.getElementById('stk-kpi-ptr').textContent = fmtINR(ptrVal);
+      document.getElementById('stk-kpi-mrp').textContent = fmtINR(mrpVal);
+      document.getElementById('stock-list').innerHTML = cards.length ? cards.join('') : `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-sm">No items found.</div>`;
+    }
+
+    function openMedicineModal(medId = null, prefillBarcode = '') {
+      document.getElementById('nm-id').value = medId || '';
+      if (medId) {
+        const m = appState.medicines.find(x => x.id === medId);
+        document.getElementById('med-modal-title').textContent = `Edit ${m.name}`;
+        document.getElementById('nm-name').value = m.name;
+        document.getElementById('nm-salt').value = m.salt;
+        document.getElementById('nm-barcode').value = m.barcode || '';
+        document.getElementById('nm-gst').value = m.gst;
+        document.getElementById('nm-ups').value = m.unitsPerStrip;
+        document.getElementById('nm-sch').value = m.schedule;
+        document.getElementById('nm-rack').value = m.rack || '';
+        document.getElementById('nm-min').value = m.minStrips;
+      } else {
+        document.getElementById('med-modal-title').textContent = 'Add New Medicine';
+        document.getElementById('nm-name').value = '';
+        document.getElementById('nm-salt').value = '';
+        document.getElementById('nm-barcode').value = prefillBarcode;
+        document.getElementById('nm-gst').value = 12;
+        document.getElementById('nm-ups').value = 10;
+        document.getElementById('nm-sch').value = 'General';
+        document.getElementById('nm-rack').value = '';
+        document.getElementById('nm-min').value = 5;
+      }
+      document.getElementById('med-modal').classList.remove('hidden');
+    }
+
+    function closeMedicineModal() { document.getElementById('med-modal').classList.add('hidden'); }
+
+    async function saveMedicine(e) {
+      e.preventDefault();
+      const id = document.getElementById('nm-id').value;
+      const payload = {
+        name: document.getElementById('nm-name').value.trim(),
+        salt: document.getElementById('nm-salt').value.trim(),
+        barcode: document.getElementById('nm-barcode').value.trim(),
+        hsn: '3004',
+        gst: Number(document.getElementById('nm-gst').value),
+        unitsPerStrip: Math.max(1, parseInt(document.getElementById('nm-ups').value, 10) || 1),
+        schedule: document.getElementById('nm-sch').value,
+        rack: document.getElementById('nm-rack').value.trim().toUpperCase(),
+        minStrips: Math.max(1, parseInt(document.getElementById('nm-min').value, 10) || 5)
+      };
+      let savedId = id;
+      if (id) Object.assign(appState.medicines.find(m => m.id === id), payload);
+      else { savedId = 'm_' + Date.now(); appState.medicines.unshift({ id: savedId, ...payload, batches: [] }); }
+      await persistAppState();
+      closeMedicineModal();
+      renderStockList();
+      populatePurchaseDropdown();
+      document.getElementById('pur-med-id').value = savedId;
+      document.getElementById('pur-unlinked-banner').classList.add('hidden');
+      showToast(`Saved ${payload.name}!`, 'success');
+    }
+
+    // =========================================================================
+    // 10. PURCHASE ENTRY WITH SCAN-TO-LINK
+    // =========================================================================
+    function openNewMedFromPurchaseBarcode() {
+      const code = document.getElementById('pur-barcode').value.trim();
+      openMedicineModal(null, code);
+    }
+
+    function populatePurchaseDropdown() {
+      document.getElementById('pur-med-id').innerHTML = appState.medicines.map(m => `<option value="${m.id}">${esc(m.name)} (${m.unitsPerStrip} u/str)</option>`).join('');
+      prefillPurchaseFields();
+    }
+
+    function prefillPurchaseFields() {
+      const med = appState.medicines.find(m => m.id === document.getElementById('pur-med-id').value);
+      const last = med?.batches[med.batches.length - 1];
+      if (last) { document.getElementById('pur-mrp').value = last.mrp; document.getElementById('pur-ptr').value = last.ptr; }
+      if (med?.barcode && !document.getElementById('pur-barcode').value) document.getElementById('pur-barcode').value = med.barcode;
+      updatePurchasePreview();
+    }
+
+    function updatePurchasePreview() {
+      const med = appState.medicines.find(m => m.id === document.getElementById('pur-med-id').value);
+      const ups = med ? med.unitsPerStrip : 1;
+      const ptr = parseFloat(document.getElementById('pur-ptr').value) || 0;
+      const paid = parseInt(document.getElementById('pur-paid').value, 10) || 0;
+      const free = parseInt(document.getElementById('pur-free').value, 10) || 0;
+      const totalStrips = paid + free;
+      const effStrip = totalStrips > 0 ? (paid * ptr) / totalStrips : 0;
+      document.getElementById('pur-prev-qty').textContent = `${totalStrips} Str (${totalStrips * ups} u)`;
+      document.getElementById('pur-prev-strip').textContent = fmtINR(effStrip);
+      document.getElementById('pur-prev-unit').textContent = fmtINR(effStrip / ups);
+    }
+
+    async function handlePurchaseSubmit(e) {
+      e.preventDefault();
+      const med = appState.medicines.find(m => m.id === document.getElementById('pur-med-id').value);
+      if (!med) return;
+      const barcode = document.getElementById('pur-barcode').value.trim();
+      const dist = document.getElementById('pur-dist').value.trim();
+      const inv = document.getElementById('pur-inv').value.trim();
+      const batchNo = document.getElementById('pur-batch').value.trim().toUpperCase();
+      const expiry = document.getElementById('pur-exp').value;
+      const mrp = parseFloat(document.getElementById('pur-mrp').value);
+      const ptr = parseFloat(document.getElementById('pur-ptr').value);
+      const paid = parseInt(document.getElementById('pur-paid').value, 10);
+      const free = parseInt(document.getElementById('pur-free').value, 10) || 0;
+
+      if (barcode) med.barcode = barcode; // Persist Scan-to-Link barcode!
+      const totalStrips = paid + free, addedUnits = totalStrips * med.unitsPerStrip;
+      const effStrip = Number(((paid * ptr) / totalStrips).toFixed(2));
+      const ex = med.batches.find(b => b.batchNo === batchNo && b.expiry === expiry);
+      if (ex) { ex.unitStock += addedUnits; ex.mrp = mrp; ex.ptr = effStrip; }
+      else med.batches.push({ batchId: 'b_' + Date.now(), batchNo, expiry, mrp, ptr: effStrip, unitStock: addedUnits });
+
+      appState.purchases.unshift({ id: 'p_' + Date.now(), date: new Date().toISOString().slice(0, 10), dist, inv, medName: med.name, batchNo, expiry, paid, free, effStrip });
+      await persistAppState();
+      document.getElementById('pur-batch').value = '';
+      document.getElementById('pur-barcode').value = '';
+      document.getElementById('pur-unlinked-banner').classList.add('hidden');
+      renderRecentPurchases();
+      showToast(`Saved ${totalStrips} strips of ${med.name}${barcode ? ' & linked barcode' : ''}!`, 'success');
+    }
+
+    function renderRecentPurchases() {
+      document.getElementById('purchase-recent-list').innerHTML = appState.purchases.length ? appState.purchases.slice(0, 8).map(p => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 flex justify-between text-xs">
+          <div><div class="font-extrabold">${esc(p.medName)}</div><div class="text-slate-500">${esc(p.dist)} • B:${esc(p.batchNo)} (${p.expiry})</div></div>
+          <div class="text-right font-mono"><div class="font-bold text-emerald-700">${p.paid}+${p.free} Str</div><div class="text-slate-500">Eff ₹${p.effStrip}</div></div>
+        </div>`).join('') : `<div class="bg-white rounded-2xl p-5 text-center text-xs text-slate-400">No purchases yet.</div>`;
+    }
+
+    // =========================================================================
+    // 11. KHATA LEDGER
+    // =========================================================================
+    function renderKhataList() {
+      const q = (document.getElementById('khata-search').value || '').trim().toLowerCase();
+      let totalDue = 0, dueCount = 0, totalColl = 0;
+      appState.khataEntries.forEach(e => { if (e.type === 'credit') totalColl += +e.amount || 0; });
+      const list = appState.khataCustomers.filter(c => {
+        const b = getCustomerBalance(c.id); totalDue += b; if (b > 0) dueCount++;
+        return !q || `${c.name} ${c.phone}`.toLowerCase().includes(q);
+      });
+      document.getElementById('kh-kpi-due').textContent = '₹' + Math.round(totalDue);
+      document.getElementById('kh-kpi-count').textContent = dueCount;
+      document.getElementById('kh-kpi-coll').textContent = '₹' + Math.round(totalColl);
+      document.getElementById('khata-customer-list').innerHTML = list.length ? list.map(c => {
+        const bal = getCustomerBalance(c.id);
+        return `<div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-2.5">
+          <div class="flex justify-between"><div><div class="font-extrabold text-sm">${esc(c.name)}</div><div class="text-xs font-mono text-slate-500">${esc(c.phone)}</div></div><div class="font-mono font-extrabold text-base ${bal > 0 ? 'text-rose-600' : 'text-emerald-700'}">${fmtINR(bal)}</div></div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="openCollectModal('${c.id}')" class="h-10 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Pay</button>
+            <button onclick="openPassbookSheet('${c.id}')" class="h-10 rounded-xl bg-slate-900 text-white text-xs font-bold">Passbook</button>
+            <button onclick="sendKhataReminder('${c.id}')" class="h-10 rounded-xl bg-green-600 text-white text-xs font-bold">WhatsApp</button>
+          </div>
+        </div>`;
+      }).join('') : `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-sm">No customers found.</div>`;
+    }
+
+    function openAddKhataModal(fromChk = false) { addKhataFromCheckout = fromChk; document.getElementById('kh-new-name').value = ''; document.getElementById('kh-new-phone').value = ''; document.getElementById('kh-new-opening').value = 0; document.getElementById('khata-add-modal').classList.remove('hidden'); }
+    function closeAddKhataModal() { document.getElementById('khata-add-modal').classList.add('hidden'); }
+    async function saveNewKhataCustomer(e) {
+      e.preventDefault();
+      const c = { id: 'kh_' + Date.now(), name: document.getElementById('kh-new-name').value.trim(), phone: cleanPhone(document.getElementById('kh-new-phone').value) };
+      const op = parseFloat(document.getElementById('kh-new-opening').value) || 0;
+      appState.khataCustomers.unshift(c);
+      if (op > 0) appState.khataEntries.push({ id: 'ke_' + Date.now(), customerId: c.id, date: new Date().toISOString().slice(0, 10), type: 'debit', amount: op, mode: 'Opening', ref: 'OPENING', note: 'Opening due' });
+      await persistAppState(); closeAddKhataModal(); populateCheckoutKhataSelect();
+      if (addKhataFromCheckout) { document.getElementById('chk-khata-cust').value = c.id; syncKhataCustomerToCheckout(); } else renderKhataList();
+      showToast(`Added ${c.name} to Khata.`, 'success');
+    }
+
+    function openCollectModal(cid) {
+      const c = appState.khataCustomers.find(x => x.id === cid), due = getCustomerBalance(cid);
+      document.getElementById('col-cust-id').value = cid;
+      document.getElementById('col-cust-name').textContent = c.name;
+      document.getElementById('col-cust-due').textContent = fmtINR(due);
+      document.getElementById('col-amount').value = due > 0 ? due.toFixed(2) : '';
+      document.getElementById('col-note').value = '';
+      document.getElementById('khata-collect-modal').classList.remove('hidden');
+    }
+    function closeCollectModal() { document.getElementById('khata-collect-modal').classList.add('hidden'); }
+    async function saveKhataCollection(e) {
+      e.preventDefault();
+      const cid = document.getElementById('col-cust-id').value, amt = parseFloat(document.getElementById('col-amount').value) || 0;
+      if (amt <= 0) return;
+      appState.khataEntries.push({ id: 'ke_' + Date.now(), customerId: cid, date: new Date().toISOString().slice(0, 10), type: 'credit', amount: amt, mode: document.getElementById('col-mode').value, ref: 'PAY-' + String(Date.now()).slice(-4), note: document.getElementById('col-note').value.trim() || 'Payment' });
+      await persistAppState(); closeCollectModal(); renderKhataList(); showToast(`Recorded ₹${amt.toFixed(2)}!`, 'success');
+    }
+
+    function openPassbookSheet(cid) {
+      activePassbookCustId = cid;
+      const c = appState.khataCustomers.find(x => x.id === cid);
+      document.getElementById('pb-name').textContent = c.name;
+      document.getElementById('pb-sub').textContent = `${c.phone} • Balance Due: ${fmtINR(getCustomerBalance(cid))}`;
+      const entries = appState.khataEntries.filter(e => e.customerId === cid);
+      document.getElementById('pb-entries').innerHTML = entries.map(e => `
+        <div class="bg-white rounded-xl border border-slate-200 p-3 flex justify-between text-xs">
+          <div><div class="font-bold">${esc(e.ref)} (${esc(e.mode)})</div><div class="text-slate-500">${e.date} • ${esc(e.note)}</div></div>
+          <div class="font-mono font-extrabold ${e.type === 'debit' ? 'text-rose-600' : 'text-emerald-700'}">${e.type === 'debit' ? '+' : '-'}${fmtINR(e.amount)}</div>
+        </div>`).join('');
+      document.getElementById('passbook-sheet').classList.remove('hidden');
+    }
+    function closePassbookSheet() { document.getElementById('passbook-sheet').classList.add('hidden'); }
+    function printActivePassbook() {
+      const c = appState.khataCustomers.find(x => x.id === activePassbookCustId);
+      const entries = appState.khataEntries.filter(e => e.customerId === activePassbookCustId);
+      document.getElementById('print-area').innerHTML = `<div class="font-sans text-xs p-3 border border-black">
+        <strong class="text-base">${esc(appState.storeSettings.storeName)} — Khata Statement</strong>
+        <div class="my-2">Customer: <strong>${esc(c.name)}</strong> (${esc(c.phone)}) | Balance Due: <strong>${fmtINR(getCustomerBalance(c.id))}</strong></div>
+        <table class="w-full text-left border-collapse text-xs"><thead><tr class="border-y border-black"><th>Date</th><th>Ref</th><th class="text-right">Debit</th><th class="text-right">Credit</th></tr></thead>
+        <tbody>${entries.map(e => `<tr class="border-b border-gray-300"><td>${e.date}</td><td>${esc(e.ref)} (${esc(e.mode)})</td><td class="text-right">${e.type === 'debit' ? e.amount.toFixed(2) : '-'}</td><td class="text-right">${e.type === 'credit' ? e.amount.toFixed(2) : '-'}</td></tr>`).join('')}</tbody></table>
+      </div>`;
+      window.print();
+    }
+    function sendKhataReminder(cid) {
+      const c = appState.khataCustomers.find(x => x.id === cid), s = appState.storeSettings;
+      const msg = `Namaste ${c.name},\nGentle reminder from *${s.storeName}* (${s.phone}). Your pending Khata balance is *₹${getCustomerBalance(cid).toFixed(2)}*.\nKindly clear via Cash or UPI. Thank you!`;
+      window.open(`https://wa.me/91${cleanPhone(c.phone)}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    // =========================================================================
+    // 12. MORE TAB: SALES, ORDERS, REPORTS, SETTINGS & BACKUP
+    // =========================================================================
+    function switchMoreSub(sub) {
+      document.querySelectorAll('.more-sub').forEach(e => e.classList.add('hidden'));
+      document.getElementById(`more-${sub}`).classList.remove('hidden');
+      document.querySelectorAll('.ms-btn').forEach(b => {
+        const on = b.dataset.ms === sub;
+        b.className = `ms-btn py-2 rounded-lg text-[11px] font-bold ${on ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`;
+      });
+      if (sub === 'sales') renderSalesList();
+      else if (sub === 'orders') populateOrderItems();
+      else if (sub === 'reports') renderReports();
+      else if (sub === 'settings') loadSettingsForm();
+    }
+
+    function renderSalesList() {
+      const q = (document.getElementById('sales-search').value || '').trim().toLowerCase();
+      const list = appState.sales.filter(s => !q || `${s.invoiceNo} ${s.patientName} ${s.patientPhone}`.toLowerCase().includes(q));
+      document.getElementById('sales-history-list').innerHTML = list.length ? list.map(s => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-2 ${s.status === 'Returned' ? 'opacity-60' : ''}">
+          <div class="flex justify-between">
+            <div><div class="font-mono font-extrabold text-sm">${esc(s.invoiceNo)}</div><div class="text-xs text-slate-500">${esc(s.patientName)} • ${new Date(s.dateISO).toLocaleDateString('en-IN')}</div></div>
+            <div class="text-right"><div class="font-mono font-extrabold text-emerald-700 text-sm">${fmtINR(s.grandTotal)}</div><div class="text-[10px] font-bold">${esc(s.paymentMode)} • ${s.status}</div></div>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="openInvoiceSheet(appState.sales.find(x=>x.id==='${s.id}'))" class="flex-1 h-9 rounded-xl bg-slate-900 text-white text-xs font-bold">Print / WhatsApp</button>
+            ${s.status !== 'Returned' ? `<button onclick="openConfirmModal('Return ${s.invoiceNo}','Restore stock & reverse Khata?',()=>returnSale('${s.id}'))" class="h-9 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Return</button>` : ''}
+          </div>
+        </div>`).join('') : `<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400">No sales yet.</div>`;
+    }
+
+    async function returnSale(id) {
+      const sale = appState.sales.find(s => s.id === id);
+      if (!sale || sale.status === 'Returned') return;
+      sale.lines.forEach(l => { const b = appState.medicines.find(m => m.id === l.medId)?.batches.find(x => x.batchId === l.batchId); if (b) b.unitStock += l.unitsDeducted; });
+      if (sale.khataCustId) appState.khataEntries = appState.khataEntries.filter(e => e.ref !== sale.invoiceNo);
+      sale.status = 'Returned';
+      await persistAppState(); renderSalesList(); showToast(`Returned ${sale.invoiceNo}.`, 'success');
+    }
+
+    function populateOrderItems() {
+      orderSheetItems = appState.medicines.filter(m => getTotalUnits(m) / m.unitsPerStrip <= m.minStrips).map(m => ({
+        name: m.name, stock: fmtStock(getTotalUnits(m), m.unitsPerStrip), qty: 10, bonus: '10+1'
+      }));
+      renderOrderList();
+    }
+
+    function renderOrderList() {
+      document.getElementById('order-items-list').innerHTML = orderSheetItems.length ? orderSheetItems.map((it, i) => `
+        <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+          <div class="min-w-0 flex-1"><div class="font-bold truncate">${i + 1}. ${esc(it.name)}</div><div class="text-[10px] text-amber-700 font-semibold">Stock: ${esc(it.stock)}</div></div>
+          <input type="number" min="1" value="${it.qty}" onchange="orderSheetItems[${i}].qty=this.value" class="w-14 h-8 px-1.5 text-center font-mono bg-white border border-slate-300 rounded-lg" />
+          <input type="text" value="${esc(it.bonus)}" onchange="orderSheetItems[${i}].bonus=this.value" class="w-16 h-8 px-1.5 text-center font-mono bg-white border border-slate-300 rounded-lg" />
+        </div>`).join('') : `<div class="py-5 text-center text-slate-400">All items well stocked!</div>`;
+    }
+
+    function buildOrderText() {
+      return `*Purchase Order — ${appState.storeSettings.storeName}*\nDate: ${new Date().toLocaleDateString('en-IN')}\n--------------------\n` +
+        orderSheetItems.map((it, i) => `${i + 1}. ${it.name} — Qty: ${it.qty} (Scheme: ${it.bonus})`).join('\n');
+    }
+    function copyDistributorOrderText() { copyText(buildOrderText()); showToast('Order text copied!', 'success'); }
+    function shareDistributorOrderWhatsApp() { window.open(`https://wa.me/?text=${encodeURIComponent(buildOrderText())}`, '_blank'); }
+    function printDistributorOrder() {
+      document.getElementById('print-area').innerHTML = `<div class="font-sans text-xs p-3 border border-black">
+        <strong class="text-base">${esc(appState.storeSettings.storeName)} — Purchase Order</strong>
+        <div class="mb-2">Date: ${new Date().toLocaleDateString('en-IN')}</div>
+        <table class="w-full text-left border-collapse"><thead><tr class="border-y border-black"><th>#</th><th>Medicine</th><th>Stock</th><th>Order Qty</th><th>Bonus</th></tr></thead>
+        <tbody>${orderSheetItems.map((it, i) => `<tr class="border-b border-gray-300"><td>${i + 1}</td><td>${esc(it.name)}</td><td>${esc(it.stock)}</td><td>${it.qty}</td><td>${esc(it.bonus)}</td></tr>`).join('')}</tbody></table>
+      </div>`;
+      window.print();
+    }
+
+    function renderReports() {
+      const slabs = { 0: { t: 0, c: 0, s: 0, g: 0 }, 5: { t: 0, c: 0, s: 0, g: 0 }, 12: { t: 0, c: 0, s: 0, g: 0 }, 18: { t: 0, c: 0, s: 0, g: 0 } };
+      const h1 = [];
+      appState.sales.filter(s => s.status !== 'Returned').forEach(sale => sale.lines.forEach(l => {
+        const r = slabs[l.gstRate] ? l.gstRate : 12;
+        slabs[r].t += l.lineTaxable; slabs[r].c += l.cgst; slabs[r].s += l.sgst; slabs[r].g += l.lineNet;
+        if (l.schedule !== 'General') h1.push(`<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs"><div class="font-bold">${esc(l.medName)} <span class="text-rose-700">[Sch ${esc(l.schedule)}]</span></div><div>${esc(sale.patientName)} • Dr. ${esc(sale.doctorName)}</div><div class="font-mono text-slate-500">${sale.invoiceNo} • B:${esc(l.batchNo)}</div></div>`);
+      }));
+      document.getElementById('rep-gst-body').innerHTML = [0, 5, 12, 18].map(r => `<tr><td class="py-1.5 font-bold">${r}%</td><td class="py-1.5 text-right font-mono">${fmtINR(slabs[r].t)}</td><td class="py-1.5 text-right font-mono">${fmtINR(slabs[r].c)}</td><td class="py-1.5 text-right font-mono">${fmtINR(slabs[r].s)}</td><td class="py-1.5 text-right font-mono font-bold">${fmtINR(slabs[r].g)}</td></tr>`).join('');
+      document.getElementById('rep-h1-list').innerHTML = h1.length ? h1.join('') : `<div class="text-center text-xs text-slate-400 py-4">No Schedule H/H1 sales yet.</div>`;
+    }
+
+    function downloadCSV(name, rows) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' }));
+      a.download = name; a.click();
+    }
+    function exportGSTCSV() {
+      const rows = [['Invoice', 'Date', 'Taxable', 'CGST', 'SGST', 'Grand Total']];
+      appState.sales.filter(s => s.status !== 'Returned').forEach(s => rows.push([s.invoiceNo, s.dateISO.slice(0, 10), s.taxable.toFixed(2), s.cgst.toFixed(2), s.sgst.toFixed(2), s.grandTotal.toFixed(2)]));
+      downloadCSV('R_Medical_GST.csv', rows);
+    }
+    function exportScheduleH1CSV() {
+      const rows = [['Date', 'Invoice', 'Patient', 'Doctor', 'Medicine', 'Schedule', 'Batch', 'Qty']];
+      appState.sales.filter(s => s.status !== 'Returned').forEach(s => s.lines.forEach(l => { if (l.schedule !== 'General') rows.push([s.dateISO.slice(0, 10), s.invoiceNo, s.patientName, s.doctorName, l.medName, l.schedule, l.batchNo, l.qty]); }));
+      downloadCSV('R_Medical_Schedule_H1.csv', rows);
+    }
+
+    function loadSettingsForm() {
+      const s = appState.storeSettings;
+      document.getElementById('set-name').value = s.storeName;
+      document.getElementById('set-address').value = s.address;
+      document.getElementById('set-phone').value = s.phone;
+      document.getElementById('set-gstin').value = s.gstin;
+      document.getElementById('set-dl').value = s.dlNumbers;
+      document.getElementById('set-print').value = s.printSize || '80mm';
+    }
+    async function saveStoreSettings(e) {
+      e.preventDefault();
+      appState.storeSettings = { storeName: document.getElementById('set-name').value.trim(), address: document.getElementById('set-address').value.trim(), phone: document.getElementById('set-phone').value.trim(), gstin: document.getElementById('set-gstin').value.trim().toUpperCase(), dlNumbers: document.getElementById('set-dl').value.trim(), printSize: document.getElementById('set-print').value };
+      await persistAppState(); syncHeaderUI(); showToast('Settings saved!', 'success');
+    }
+
+    function exportJSONBackup() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' }));
+      a.download = `R_Medical_Backup_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    }
+    function importJSONBackup(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = async (ev) => {
+        try { const p = JSON.parse(ev.target.result); if (!Array.isArray(p.medicines)) throw 0; appState = p; await persistAppState(); syncHeaderUI(); switchTab('pos'); showToast('Backup restored!', 'success'); }
+        catch { showToast('Invalid JSON file.', 'error'); }
+      };
+      r.readAsText(f);
+    }
+    async function resetDemoData() {
+      appState = { storeSettings: { ...DEFAULT_SETTINGS }, medicines: JSON.parse(JSON.stringify(INITIAL_MEDICINES)), sales: [], purchases: [], khataCustomers: JSON.parse(JSON.stringify(INITIAL_KHATA_CUSTOMERS)), khataEntries: JSON.parse(JSON.stringify(INITIAL_KHATA_ENTRIES)), invoiceCounter: 1001 };
+      await persistAppState(); syncHeaderUI(); switchTab('pos'); showToast('Demo data restored.', 'success');
+    }
+
+    function openConfirmModal(t, m, ok) { document.getElementById('confirm-title').textContent = t; document.getElementById('confirm-msg').textContent = m; document.getElementById('confirm-ok-btn').onclick = () => { closeConfirmModal(); ok(); }; document.getElementById('confirm-modal').classList.remove('hidden'); }
+    function closeConfirmModal() { document.getElementById('confirm-modal').classList.add('hidden'); }
+  </script>
+</body>
+</html>
