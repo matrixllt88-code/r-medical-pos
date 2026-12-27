@@ -3,10 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#047857" />
+  <meta name="theme-color" content="#056B4D" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="R Medical Stores" />
+  <meta name="apple-mobile-web-app-title" content="R+" />
   <title>R Medical Stores — Mobile Pharmacy POS</title>
+
+  <!-- Simple R+ Inline SVG Favicon & Apple Touch Icon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310B981'/%3E%3Cstop offset='100%25' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%2305070A' stroke='%23D4AF37' stroke-width='3'/%3E%3Ctext x='11' y='45' fill='%23FFFFFF' font-family='Inter,Arial,sans-serif' font-weight='800' font-size='34'%3ER%3C/text%3E%3Cpath d='M45 20h6v9h9v6h-9v9h-6v-9h-9v-6h9z' fill='url(%23g)'/%3E%3C/svg%3E" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" href="" />
 
   <!-- Tailwind CSS, Universal Barcode/QR Scanner & Live UPI QR Generator -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -47,6 +51,13 @@
     }
     .sheet-animate { animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
 
+    @keyframes splashBar {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+    .splash-progress { animation: splashBar 1.55s ease-out forwards; }
+    .splash-fade-out { opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
+
     /* Crisp Black & White Print Styles (80mm Thermal & A4) */
     @media print {
       body * { visibility: hidden !important; background: #fff !important; color: #000 !important; }
@@ -65,6 +76,81 @@
 </head>
 <body class="min-h-screen flex justify-center antialiased selection:bg-emerald-600 selection:text-white">
 
+  <!-- ===================================================================== -->
+  <!-- OPENING SPLASH SCREEN (LOGO 1 — PURE BLACK #000000, TAP TO DISMISS)   -->
+  <!-- ===================================================================== -->
+  <div id="splash-screen" onclick="dismissSplash()" class="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center p-6 select-none cursor-pointer no-print">
+    <div class="w-full max-w-[320px] flex flex-col items-center text-center space-y-5">
+      <!-- 3-Tier Opening Crest Logo Container -->
+      <div id="splash-logo-wrap" class="w-64 h-64 flex items-center justify-center">
+        <img id="splash-logo-img" alt="R Medical Stores Since 2004" class="hidden w-full h-full object-contain drop-shadow-[0_0_24px_rgba(212,175,55,0.22)]" />
+        <!-- Embedded High-Craft SVG Crest Fallback -->
+        <svg id="splash-logo-svg" viewBox="0 0 360 360" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FDE68A"/>
+              <stop offset="45%" stop-color="#D4AF37"/>
+              <stop offset="100%" stop-color="#926B16"/>
+            </linearGradient>
+            <linearGradient id="leafGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#34D399"/>
+              <stop offset="55%" stop-color="#10B981"/>
+              <stop offset="100%" stop-color="#065F46"/>
+            </linearGradient>
+            <path id="sinceArc" d="M 110,72 A 86,86 0 0,1 250,72" />
+          </defs>
+          <!-- Arched SINCE 2004 -->
+          <text fill="url(#goldGrad)" font-family="Georgia,serif" font-weight="700" font-size="16" letter-spacing="2">
+            <textPath href="#sinceArc" startOffset="50%" text-anchor="middle">SINCE 2004</textPath>
+          </text>
+          <!-- Symmetrical Golden Laurel Wreaths -->
+          <g fill="none" stroke="url(#goldGrad)" stroke-width="2.5" stroke-linecap="round">
+            <path d="M 105,210 C 66,182 62,126 88,88" />
+            <path d="M 255,210 C 294,182 298,126 272,88" />
+          </g>
+          <g fill="url(#goldGrad)">
+            <ellipse cx="75" cy="112" rx="8" ry="3.5" transform="rotate(-35 75 112)"/>
+            <ellipse cx="70" cy="135" rx="8.5" ry="3.5" transform="rotate(-15 70 135)"/>
+            <ellipse cx="72" cy="160" rx="8.5" ry="3.5" transform="rotate(10 72 160)"/>
+            <ellipse cx="82" cy="184" rx="8.5" ry="3.5" transform="rotate(32 82 184)"/>
+            <ellipse cx="98" cy="203" rx="8" ry="3.5" transform="rotate(48 98 203)"/>
+            <ellipse cx="285" cy="112" rx="8" ry="3.5" transform="rotate(35 285 112)"/>
+            <ellipse cx="290" cy="135" rx="8.5" ry="3.5" transform="rotate(15 290 135)"/>
+            <ellipse cx="288" cy="160" rx="8.5" ry="3.5" transform="rotate(-10 288 160)"/>
+            <ellipse cx="278" cy="184" rx="8.5" ry="3.5" transform="rotate(-32 278 184)"/>
+            <ellipse cx="262" cy="203" rx="8" ry="3.5" transform="rotate(-48 262 203)"/>
+          </g>
+          <!-- Gold-Rimmed Shield -->
+          <path d="M180 66 L246 86 V146 C246 188 214 214 180 228 C146 214 114 188 114 146 V86 Z" fill="#0B2545" stroke="url(#goldGrad)" stroke-width="5"/>
+          <!-- Shield Quadrants (Emerald Green & Deep Navy) -->
+          <path d="M180 73 L121 91 V146 C121 150 121.5 153 122 156 H180 Z" fill="#0F7B43"/>
+          <path d="M180 156 H238 C234 186 208 207 180 220 Z" fill="#0F7B43"/>
+          <!-- Crisp White Medical Cross -->
+          <path d="M165 104 H195 V132 H222 V162 H195 V190 H165 V162 H138 V132 H165 Z" fill="#FFFFFF"/>
+          <!-- Glossy Green Leaf Overlay -->
+          <path d="M174 176 C172 146 192 128 216 126 C214 152 198 174 174 176 Z" fill="url(#leafGrad)" stroke="#FFFFFF" stroke-width="2.5"/>
+          <path d="M178 172 C188 156 198 144 210 132" stroke="#ECFDF5" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <!-- Golden 5-Pointed Star -->
+          <polygon points="180,44 185,57 199,57 188,65 192,78 180,70 168,78 172,65 161,57 175,57" fill="url(#goldGrad)" stroke="#000000" stroke-width="1.5"/>
+          <!-- Bold Metallic Gold R MEDICAL -->
+          <text x="180" y="274" text-anchor="middle" fill="url(#goldGrad)" font-family="Georgia,serif" font-weight="800" font-size="38" letter-spacing="1.5">R MEDICAL</text>
+          <!-- STORES with Horizontal Bars -->
+          <line x1="68" y1="298" x2="122" y2="298" stroke="#FFFFFF" stroke-width="1.8"/>
+          <text x="180" y="305" text-anchor="middle" fill="#FFFFFF" font-family="Georgia,serif" font-weight="700" font-size="20" letter-spacing="5">STORES</text>
+          <line x1="238" y1="298" x2="292" y2="298" stroke="#FFFFFF" stroke-width="1.8"/>
+          <!-- Italic Tagline -->
+          <text x="180" y="334" text-anchor="middle" fill="#FDE68A" font-family="Georgia,serif" font-style="italic" font-size="16">Your trusted health partner</text>
+        </svg>
+      </div>
+
+      <!-- Subtle Metallic Gold / Emerald Loading Bar -->
+      <div class="w-48 h-1 rounded-full bg-slate-900 overflow-hidden border border-[#D4AF37]/30">
+        <div class="h-full bg-gradient-to-r from-[#D4AF37] via-emerald-400 to-emerald-600 splash-progress"></div>
+      </div>
+      <div class="text-[11px] font-medium tracking-wide text-slate-400">Tap anywhere to enter</div>
+    </div>
+  </div>
+
   <!-- Toast Stack -->
   <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] w-[92%] max-w-[440px] flex flex-col gap-2 pointer-events-none no-print"></div>
 
@@ -72,25 +158,36 @@
   <div class="w-full max-w-[480px] min-h-screen bg-slate-50 shadow-2xl flex flex-col relative overflow-x-hidden no-print">
 
     <!-- =================================================================== -->
-    <!-- STICKY TOP HEADER (STORE + PWA STATUS + OWNER PIN LOCK)             -->
+    <!-- STICKY TOP HEADER (EMERALD GREEN + LEFT R+ BADGE + OWNER PIN LOCK)  -->
     <!-- =================================================================== -->
-    <header class="sticky top-0 z-30 bg-emerald-700 text-white px-3 py-2.5 shadow-md">
+    <header class="sticky top-0 z-30 bg-[#056b4d] text-white px-3 py-2.5 shadow-sm">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-white text-emerald-700 font-extrabold text-base flex items-center justify-center shadow-inner shrink-0">
-            R+
-          </div>
-          <div class="min-w-0">
-            <h1 id="hdr-store-name" class="text-sm font-extrabold tracking-tight truncate leading-tight">R Medical Stores</h1>
-            <div class="flex items-center gap-1.5 text-[10px] text-emerald-100 mt-0.5">
-              <span id="hdr-net-badge" class="px-1.5 py-0.2 rounded bg-emerald-800/80 font-bold">Online</span>
-              <span id="hdr-cam-badge" class="px-1.5 py-0.2 rounded bg-emerald-800/80 font-bold">HTTPS Cam</span>
+        <!-- Left & Center-Left: R+ Logo Badge + Store Name & Status Pills -->
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <button type="button" onclick="openBrandCardModal()" aria-label="R Medical Stores Brand Card" class="w-10 h-10 rounded-xl bg-[#0A0F1A] border border-[#D4AF37] active:scale-95 flex items-center justify-center shadow-md shrink-0">
+            <svg viewBox="0 0 40 40" class="w-7 h-7" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="hdrPlusGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#10B981"/>
+                  <stop offset="100%" stop-color="#059669"/>
+                </linearGradient>
+              </defs>
+              <text x="5" y="29" fill="#FFFFFF" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="22">R</text>
+              <path d="M27 12h4v6h6v4h-6v6h-4v-6h-6v-4h6z" fill="url(#hdrPlusGrad)"/>
+            </svg>
+          </button>
+          <div class="min-w-0 flex-1">
+            <h1 id="hdr-store-name" class="text-sm font-extrabold tracking-tight text-white truncate leading-tight">R Medical Stores</h1>
+            <div class="flex items-center gap-1.5 mt-0.5 flex-nowrap">
+              <span id="hdr-net-badge" class="bg-black/20 text-emerald-50 border border-white/10 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap">Online</span>
+              <span id="hdr-cam-badge" class="bg-black/20 text-emerald-50 border border-white/10 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap">HTTPS Cam</span>
             </div>
           </div>
         </div>
+        <!-- Far Right: Install (if available) + Owner PIN Lock -->
         <div class="flex items-center gap-1.5 shrink-0">
           <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden h-9 px-2.5 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-extrabold shadow">Install</button>
-          <button id="owner-lock-btn" onclick="toggleOwnerLock()" class="h-9 px-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 active:scale-95 text-white text-[11px] font-extrabold flex items-center gap-1 transition">
+          <button id="owner-lock-btn" onclick="toggleOwnerLock()" class="h-9 px-3 rounded-xl bg-[#0F172A] active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
             <span>🔒</span><span id="owner-lock-label">Staff</span>
           </button>
         </div>
@@ -109,10 +206,9 @@
         <div class="sticky top-[56px] z-20 bg-slate-50/95 backdrop-blur-sm px-3 py-2.5 border-b border-slate-200">
           <div class="flex items-center gap-1.5">
             <div class="relative flex-1">
-              <input type="text" id="pos-search" oninput="renderPOSList()" placeholder="Search brand, salt, batch..." class="w-full h-11 pl-9 pr-16 text-sm font-medium bg-white border-2 border-slate-300 focus:border-emerald-600 rounded-xl outline-none" />
+              <input type="text" id="pos-search" oninput="renderPOSList()" placeholder="Search brand, salt, batch..." class="w-full h-11 pl-9 pr-9 text-sm font-medium bg-white border-2 border-slate-300 focus:border-emerald-600 rounded-xl outline-none" />
               <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-              <button id="pos-search-clear" onclick="clearPOSSearch()" class="hidden absolute right-10 top-2.5 w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center">&times;</button>
-              <button id="voice-search-btn" type="button" onclick="toggleVoiceSearch()" title="Voice Search (en-IN)" class="absolute right-1.5 top-1.5 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center text-sm transition">🎙️</button>
+              <button id="pos-search-clear" onclick="clearPOSSearch()" class="hidden absolute right-2.5 top-2.5 w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center">&times;</button>
             </div>
             <button id="held-bills-btn" onclick="openHeldBillsSheet()" class="h-11 px-2.5 rounded-xl bg-amber-100 border border-amber-300 active:scale-95 text-amber-950 text-[11px] font-extrabold flex items-center gap-1 shrink-0">
               <span>⏸</span><span id="held-count-label">Held (0)</span>
@@ -127,20 +223,6 @@
             <button onclick="quickSearchPOS('Augmentin')" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold whitespace-nowrap">Augmentin (0 Stock)</button>
             <button onclick="quickSearchPOS('Dolo')" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold whitespace-nowrap">Dolo 650</button>
             <button onclick="quickSearchPOS('Cosvate')" class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold whitespace-nowrap">Expired Block</button>
-          </div>
-        </div>
-
-        <!-- NEW: Collapsible Top Fast-Movers 3-Column Tap Grid -->
-        <div class="px-3 pt-2.5">
-          <div class="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-xs">
-            <button type="button" onclick="toggleFastMovers()" class="w-full flex items-center justify-between text-left">
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-extrabold text-slate-900">⚡ Fast-Movers (1-Tap Add)</span>
-                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">Top 9</span>
-              </div>
-              <span id="fm-chevron" class="text-xs font-bold text-slate-500">▲ Hide</span>
-            </button>
-            <div id="fast-movers-grid" class="grid grid-cols-3 gap-1.5 mt-2"></div>
           </div>
         </div>
 
@@ -544,19 +626,31 @@
               <input type="text" id="set-upi-id" placeholder="Shop UPI ID (e.g. shop@upi)" class="h-10 px-3 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
               <input type="text" id="set-upi-name" placeholder="UPI Payee Name" class="h-10 px-3 text-xs bg-slate-50 border border-slate-300 rounded-xl outline-none" />
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              <input type="password" id="set-pin" maxlength="4" pattern="\d{4}" placeholder="4-Digit Owner PIN" class="h-10 px-3 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
-              <label class="flex items-center gap-2 text-xs font-bold text-slate-700 px-2">
-                <input type="checkbox" id="set-lock-launch" class="w-4 h-4 accent-emerald-600" />
-                <span>Lock on Launch</span>
-              </label>
+            <div class="grid grid-cols-2 gap-2 items-center">
+              <input type="password" id="set-pin" maxlength="4" pattern="\d{4}" placeholder="4-Digit Owner PIN" class="h-10 px-3 text-sm font-mono tracking-widest bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+              <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" id="set-lock-launch" class="w-4 h-4 accent-emerald-600" /><span>Lock on Launch</span></label>
             </div>
-            <label class="flex items-center gap-2 text-xs font-bold text-slate-700">
-              <input type="checkbox" id="set-roundoff" class="w-4 h-4 accent-emerald-600" />
-              <span>Auto Round-Off Bills (Nearest ₹1)</span>
-            </label>
-            <button type="submit" class="w-full h-11 rounded-xl bg-emerald-600 text-white text-sm font-extrabold shadow">Save Settings</button>
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" id="set-roundoff" class="w-4 h-4 accent-emerald-600" /><span>Auto Round-Off Bills to Nearest ₹1</span></label>
+            <button type="submit" class="w-full h-11 rounded-xl bg-emerald-600 text-white font-extrabold text-sm shadow">Save Settings</button>
           </form>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+            <h3 class="text-sm font-extrabold text-slate-900">Opening Screen Logo</h3>
+            <p class="text-[11px] text-slate-500">Pick your refined crest image from your phone gallery, or place <span class="font-mono">logo.png</span> / <span class="font-mono">logo.jpg</span> in GitHub.</p>
+            <div class="flex items-center gap-3">
+              <div class="w-16 h-16 rounded-xl bg-black border border-[#D4AF37]/50 flex items-center justify-center overflow-hidden shrink-0">
+                <img id="set-logo-preview" alt="Logo Preview" class="hidden w-full h-full object-contain" />
+                <span id="set-logo-default-tag" class="text-[10px] font-bold text-[#FDE68A] text-center leading-tight px-1">Default Crest</span>
+              </div>
+              <div class="flex-1 flex flex-col gap-1.5">
+                <label class="h-9 rounded-xl bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center cursor-pointer shadow-xs">
+                  Upload Logo from Gallery
+                  <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden" />
+                </label>
+                <button type="button" onclick="resetOpeningLogo()" class="h-8 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-bold">Reset to Default (./logo.png)</button>
+              </div>
+            </div>
+          </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
             <h3 class="text-sm font-extrabold text-slate-900">IndexedDB Backup & Data</h3>
@@ -576,16 +670,16 @@
     <!-- =================================================================== -->
     <!-- FLOATING CART BAR                                                   -->
     <!-- =================================================================== -->
-    <div id="floating-cart-bar" class="hidden fixed bottom-[70px] left-1/2 -translate-x-1/2 w-[94%] max-w-[452px] z-30">
-      <button onclick="openCartSheet()" class="w-full h-14 px-4 rounded-2xl bg-slate-900 active:scale-[0.99] text-white shadow-xl flex items-center justify-between">
+    <div id="floating-cart-bar" class="hidden fixed bottom-[72px] left-1/2 -translate-x-1/2 w-[94%] max-w-[452px] z-[45]">
+      <button type="button" onclick="openCartSheet()" class="w-full h-14 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white shadow-2xl border-2 border-emerald-400 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <span id="float-cart-count" class="w-7 h-7 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-xs flex items-center justify-center">0</span>
+          <span id="float-cart-count" class="w-7 h-7 rounded-lg bg-white text-emerald-800 font-extrabold text-xs flex items-center justify-center shadow-xs">0</span>
           <div class="text-left">
-            <div class="text-xs font-bold text-slate-200 leading-none">View Cart & Checkout</div>
-            <div class="text-[10px] text-emerald-400 mt-0.5">Tap to bill</div>
+            <div class="text-xs font-extrabold text-white leading-none">View Cart &amp; Checkout</div>
+            <div class="text-[10px] text-emerald-100 font-semibold mt-0.5">Tap to bill →</div>
           </div>
         </div>
-        <span id="float-cart-total" class="text-lg font-extrabold font-mono text-emerald-400 tabular-nums">₹0.00</span>
+        <span id="float-cart-total" class="text-lg font-extrabold font-mono text-white tabular-nums">₹0.00</span>
       </button>
     </div>
 
@@ -650,15 +744,15 @@
         <button onclick="pinKey('7')" class="h-12 rounded-xl bg-slate-100 active:bg-slate-200">7</button>
         <button onclick="pinKey('8')" class="h-12 rounded-xl bg-slate-100 active:bg-slate-200">8</button>
         <button onclick="pinKey('9')" class="h-12 rounded-xl bg-slate-100 active:bg-slate-200">9</button>
-      <div class="p-4 border-t border-slate-200 bg-white shrink-0 flex items-center gap-2">
-        <button type="button" onclick="openHoldNoteModal()" class="h-12 px-4 rounded-xl bg-amber-100 border border-amber-300 active:scale-95 text-amber-950 font-extrabold text-sm shrink-0">Hold ⏸</button>
-        <button onclick="completeCheckout()" class="flex-1 h-12 rounded-xl bg-emerald-600 active:scale-95 text-white font-extrabold text-base shadow-lg">Complete Bill & Share</button>
+        <button onclick="pinClear()" class="h-12 rounded-xl bg-rose-50 text-rose-700 active:bg-rose-100 text-sm">C</button>
+        <button onclick="pinKey('0')" class="h-12 rounded-xl bg-slate-100 active:bg-slate-200">0</button>
+        <button onclick="pinBack()" class="h-12 rounded-xl bg-slate-100 active:bg-slate-200 text-base">⌫</button>
       </div>
     </div>
   </div>
 
   <!-- 2. CART & CHECKOUT BOTTOM SHEET -->
-  <div id="cart-sheet" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-end justify-center no-print">
+  <div id="cart-sheet" class="hidden fixed inset-0 z-[70] bg-slate-950/60 flex items-end justify-center no-print">
     <div class="w-full max-w-[480px] bg-white rounded-t-3xl max-h-[92vh] flex flex-col sheet-animate overflow-hidden">
       <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between shrink-0">
         <div>
@@ -687,24 +781,51 @@
           <input type="text" id="chk-doctor" placeholder="Doctor Name (e.g. Dr. Sen)" class="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-xl outline-none" />
         </div>
 
-        <!-- Quick Discount Pills & Auto Round-Off -->
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2 text-xs tabular-nums">
-          <div class="flex items-center justify-between gap-1">
-            <span class="font-bold text-slate-700">Discount</span>
-            <div class="flex items-center gap-1">
-              <button type="button" onclick="setCartDisc(0)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 font-bold">0%</button>
-              <button type="button" onclick="setCartDisc(5)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 font-bold">5%</button>
-              <button type="button" onclick="setCartDisc(10)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 font-bold">10%</button>
-              <button type="button" onclick="setCartDisc(15)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 font-bold">15%</button>
-              <input type="number" id="chk-disc" min="0" max="50" step="0.5" value="0" oninput="renderCartSheet()" class="w-14 h-8 px-1.5 text-right font-mono font-bold bg-white border border-slate-300 rounded-lg" />
+        <!-- Dual Discount Mode (% or ₹ Amount) & Auto Round-Off -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5 text-xs tabular-nums">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-slate-800">Discount</span>
+            <div class="inline-flex bg-slate-200 p-0.5 rounded-xl">
+              <button type="button" id="disc-mode-percent" onclick="setDiscountType('percent')" class="px-3 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white shadow-xs transition">%</button>
+              <button type="button" id="disc-mode-amount" onclick="setDiscountType('amount')" class="px-3 py-1 rounded-lg text-[11px] font-bold text-slate-700 transition">₹ Amt</button>
             </div>
           </div>
-          <label class="flex items-center justify-between text-slate-600 cursor-pointer">
+
+          <!-- Percent (%) Mode Controls -->
+          <div id="disc-percent-row" class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1 flex-wrap">
+              <button type="button" onclick="setCartDisc(0)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 active:bg-emerald-50 font-bold">0%</button>
+              <button type="button" onclick="setCartDisc(5)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 active:bg-emerald-50 font-bold">5%</button>
+              <button type="button" onclick="setCartDisc(10)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 active:bg-emerald-50 font-bold">10%</button>
+              <button type="button" onclick="setCartDisc(15)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 active:bg-emerald-50 font-bold">15%</button>
+            </div>
+            <div class="relative w-20 shrink-0">
+              <input type="number" id="chk-disc" min="0" max="100" step="0.5" value="0" oninput="renderCartSheet()" class="w-full h-8 pl-2 pr-6 text-right font-mono font-bold bg-white border border-slate-300 focus:border-emerald-600 rounded-lg outline-none" />
+              <span class="absolute right-2 top-1.5 text-slate-400 font-bold pointer-events-none">%</span>
+            </div>
+          </div>
+
+          <!-- Flat Rupee (₹ Amt) Mode Controls -->
+          <div id="disc-amount-row" class="hidden flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1 flex-wrap">
+              <button type="button" onclick="setCartDiscFlat(0)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 active:bg-emerald-50 font-bold">₹0</button>
+              <button type="button" onclick="setCartDiscFlat(5)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 active:bg-emerald-50 font-bold">₹5</button>
+              <button type="button" onclick="setCartDiscFlat(10)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 active:bg-emerald-50 font-bold">₹10</button>
+              <button type="button" onclick="setCartDiscFlat(20)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 active:bg-emerald-50 font-bold">₹20</button>
+              <button type="button" onclick="setCartDiscFlat(50)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 active:bg-emerald-50 font-bold">₹50</button>
+            </div>
+            <div class="relative w-20 shrink-0">
+              <span class="absolute left-2 top-1.5 text-slate-400 font-bold pointer-events-none">₹</span>
+              <input type="number" id="chk-disc-flat" min="0" step="1" value="0" oninput="renderCartSheet()" class="w-full h-8 pl-5 pr-2 text-right font-mono font-bold bg-white border border-slate-300 focus:border-emerald-600 rounded-lg outline-none" />
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between text-slate-600 cursor-pointer pt-0.5">
             <span>Auto Round-Off (Nearest ₹1)</span>
             <input type="checkbox" id="chk-roundoff" checked onchange="renderCartSheet()" class="w-4 h-4 accent-emerald-600" />
           </label>
           <div class="flex justify-between text-slate-600"><span>Gross MRP</span><span id="chk-gross">₹0.00</span></div>
-          <div class="flex justify-between text-rose-600"><span>Discount</span><span id="chk-disc-amt">-₹0.00</span></div>
+          <div class="flex justify-between text-rose-600 font-semibold"><span>Discount</span><span id="chk-disc-amt">-₹0.00</span></div>
           <div class="flex justify-between text-slate-600"><span>CGST + SGST (Incl.)</span><span id="chk-gst">₹0.00</span></div>
           <div class="flex justify-between text-base font-extrabold text-slate-900 border-t border-slate-200 pt-2">
             <span>Net Payable</span><span id="chk-grand" class="font-mono text-emerald-700">₹0.00</span>
@@ -745,8 +866,9 @@
         </div>
       </div>
 
-      <div class="p-4 border-t border-slate-200 bg-white shrink-0">
-        <button onclick="completeCheckout()" class="w-full h-12 rounded-xl bg-emerald-600 text-white font-extrabold text-base shadow-lg">Complete Bill & Share</button>
+      <div class="p-4 border-t border-slate-200 bg-white shrink-0 flex items-center gap-2">
+        <button type="button" onclick="openHoldNoteModal()" class="h-12 px-4 rounded-xl bg-amber-100 border border-amber-300 active:scale-95 text-amber-950 font-extrabold text-sm shrink-0">Hold ⏸</button>
+        <button type="button" onclick="completeCheckout()" class="flex-1 h-12 rounded-xl bg-emerald-600 active:scale-95 text-white font-extrabold text-base shadow-lg">Complete Bill &amp; Share</button>
       </div>
     </div>
   </div>
@@ -1027,6 +1149,26 @@
     </div>
   </div>
 
+  <!-- 15. STORE BRAND CARD MODAL (OPENED BY TOP-RIGHT R+ BADGE) -->
+  <div id="brand-card-modal" class="hidden fixed inset-0 z-[85] bg-slate-950/85 flex items-center justify-center p-4 no-print" onclick="if(event.target===this)this.classList.add('hidden')">
+    <div class="w-full max-w-[340px] bg-[#05070A] text-white rounded-3xl border-2 border-[#D4AF37]/70 p-5 text-center space-y-3 shadow-2xl">
+      <div class="w-40 h-40 mx-auto flex items-center justify-center">
+        <img id="brand-card-img" alt="R Medical Stores Crest" class="hidden w-full h-full object-contain" />
+        <div id="brand-card-svg-host" class="w-full h-full flex items-center justify-center"></div>
+      </div>
+      <div>
+        <h3 id="bc-name" class="text-lg font-extrabold text-[#FDE68A]">R Medical Stores</h3>
+        <p id="bc-address" class="text-xs text-slate-300 mt-0.5"></p>
+      </div>
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 text-left text-[11px] space-y-1 font-mono text-slate-200">
+        <div><span class="text-slate-400">Phone:</span> <span id="bc-phone"></span></div>
+        <div><span class="text-slate-400">GSTIN:</span> <span id="bc-gstin"></span></div>
+        <div><span class="text-slate-400">DL No:</span> <span id="bc-dl"></span></div>
+      </div>
+      <button type="button" onclick="document.getElementById('brand-card-modal').classList.add('hidden')" class="w-full h-10 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">Close</button>
+    </div>
+  </div>
+
   <!-- Dedicated Printable Area -->
   <div id="print-area" class="hidden"></div>
 
@@ -1051,49 +1193,50 @@
       upiId: 'rmedical@upi',
       upiName: 'R Medical Stores',
       ownerPin: '1234',
-      lockOnLaunch: true,
-      autoRoundOff: true
-    };
+      const mkSale = (id, invNo, daysAgo, hh, mm, pat, ph, doc, pm, discAmt, lines, discType = 'amount', discVal = discAmt) => {
+        const gross = lines.reduce((s, l) => s + l.lineGross, 0);
+        const net = Math.max(0, gross - discAmt);
+        const grandTotal = Math.round(net);
+        const taxable = lines.reduce((s, l) => s + l.lineTaxable, 0);
+        const cgst = lines.reduce((s, l) => s + l.cgst, 0);
+        return {
+          id, invoiceNo: invNo, dateISO: isoDaysAgo(daysAgo, hh, mm),
+          patientName: pat, patientPhone: ph, doctorName: doc,
+          paymentMode: pm,
+          cashPaid: pm === 'Cash' ? grandTotal : 0,
+          upiPaid: pm === 'UPI' ? grandTotal : 0,
+          khataAdded: pm === 'Khata' ? grandTotal : 0,
+          paidNow: pm === 'Khata' ? 0 : grandTotal,
+          status: 'Completed', gross, discountType: discType, discountValue: discVal, discountAmount: discAmt, taxable, cgst, sgst: cgst, grandTotal, lines
+        };
+      };
 
-    function isoDaysAgo(days, hh = 11, mm = 15) {
-      const d = new Date();
-      d.setDate(d.getDate() - days);
-      d.setHours(hh, mm, 0, 0);
-      return d.toISOString();
-    }
-    function dateStrDaysAgo(days) {
-      const d = new Date();
-      d.setDate(d.getDate() - days);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
-    // 12 Realistic Indian Pharmacy Medicines (5% GST default for HSN 3004)
-    function buildSeedMedicines() {
       return [
-        { id: 'm1', name: 'Augmentin 625 Duo', salt: 'Amoxycillin 500mg + Clavulanic Acid 125mg', gst: 5, unitsPerStrip: 10, schedule: 'H1', category: 'Branded', rack: 'A-1', minStrips: 5, barcode: '8901234560004',
-          batches: [{ batchId: 'b1', batchNo: 'AG625', expiry: '2027-09', mrp: 223.00, ptr: 159.00, effectiveCostPerUnit: 15.90, unitStock: 0, distributor: 'Barak Valley Pharma', purchaseDate: dateStrDaysAgo(30) }] },
-        { id: 'm2', name: 'Clavam 625', salt: 'Amoxycillin 500mg + Clavulanic Acid 125mg', gst: 5, unitsPerStrip: 10, schedule: 'H1', category: 'Branded', rack: 'A-1', minStrips: 5, barcode: '8901234560011',
-          batches: [{ batchId: 'b2', batchNo: 'CL804', expiry: '2027-11', mrp: 202.00, ptr: 144.00, effectiveCostPerUnit: 13.09, unitStock: 140, distributor: 'Barak Valley Pharma', purchaseDate: dateStrDaysAgo(12) }] },
-        { id: 'm3', name: 'Dolo 650', salt: 'Paracetamol 650mg', gst: 5, unitsPerStrip: 15, schedule: 'General', category: 'Branded', rack: 'B-1', minStrips: 8, barcode: '8901234560005',
-          batches: [{ batchId: 'b3', batchNo: 'DL650', expiry: '2027-10', mrp: 33.75, ptr: 24.00, effectiveCostPerUnit: 1.60, unitStock: 0, distributor: 'Northeast Medico', purchaseDate: dateStrDaysAgo(40) }] },
-        { id: 'm4', name: 'Calpol 650', salt: 'Paracetamol 650mg', gst: 5, unitsPerStrip: 15, schedule: 'General', category: 'Generic', rack: 'B-1', minStrips: 8, barcode: '8901234560035',
-          batches: [{ batchId: 'b4', batchNo: 'CP221', expiry: '2028-01', mrp: 30.90, ptr: 21.00, effectiveCostPerUnit: 1.40, unitStock: 300, distributor: 'Northeast Medico', purchaseDate: dateStrDaysAgo(10) }] },
-        { id: 'm5', name: 'Pan-D', salt: 'Pantoprazole 40mg + Domperidone 30mg', gst: 5, unitsPerStrip: 15, schedule: 'H', category: 'Branded', rack: 'B-3', minStrips: 6, barcode: '8901234560059',
-          batches: [{ batchId: 'b5', batchNo: 'PD402', expiry: '2027-12', mrp: 199.00, ptr: 142.00, effectiveCostPerUnit: 9.47, unitStock: 210, distributor: 'Barak Valley Pharma', purchaseDate: dateStrDaysAgo(15) }] },
-        { id: 'm6', name: 'Montair LC', salt: 'Montelukast 10mg + Levocetirizine 5mg', gst: 5, unitsPerStrip: 10, schedule: 'H', category: 'Branded', rack: 'C-1', minStrips: 5, barcode: '8901234560080',
-          batches: [{ batchId: 'b6', batchNo: 'MLC14', expiry: '2027-02', mrp: 214.00, ptr: 152.00, effectiveCostPerUnit: 15.20, unitStock: 40, distributor: 'Northeast Medico', purchaseDate: dateStrDaysAgo(70) }] },
-        { id: 'm7', name: 'Cosvate GM', salt: 'Clobetasol + Gentamicin + Miconazole', gst: 5, unitsPerStrip: 1, schedule: 'H', category: 'OTC', rack: 'D-3', minStrips: 4, barcode: '8901234560127',
-          batches: [{ batchId: 'b7', batchNo: 'CS009', expiry: '2026-10', mrp: 48.00, ptr: 34.00, effectiveCostPerUnit: 34.00, unitStock: 6, distributor: 'Silchar Generic Hub', purchaseDate: dateStrDaysAgo(95) }] },
-        { id: 'm8', name: 'Azithral 500', salt: 'Azithromycin 500mg', gst: 5, unitsPerStrip: 5, schedule: 'H1', category: 'Branded', rack: 'A-4', minStrips: 5, barcode: '8901234560073',
-          batches: [{ batchId: 'b8', batchNo: 'AZ901', expiry: '2027-10', mrp: 132.00, ptr: 94.00, effectiveCostPerUnit: 18.80, unitStock: 60, distributor: 'Barak Valley Pharma', purchaseDate: dateStrDaysAgo(18) }] },
-        { id: 'm9', name: 'Shelcal 500', salt: 'Calcium 500mg + Vitamin D3', gst: 5, unitsPerStrip: 15, schedule: 'General', category: 'OTC', rack: 'C-2', minStrips: 5, barcode: '8901234560134',
-          batches: [{ batchId: 'b9', batchNo: 'SH501', expiry: '2027-11', mrp: 144.00, ptr: 102.00, effectiveCostPerUnit: 6.80, unitStock: 120, distributor: 'Northeast Medico', purchaseDate: dateStrDaysAgo(20) }] },
-        { id: 'm10', name: 'Ecosprin 75', salt: 'Aspirin 75mg', gst: 5, unitsPerStrip: 14, schedule: 'General', category: 'Generic', rack: 'B-4', minStrips: 10, barcode: '8901234560141',
-          batches: [{ batchId: 'b10', batchNo: 'EC075', expiry: '2028-02', mrp: 5.50, ptr: 3.90, effectiveCostPerUnit: 0.28, unitStock: 280, distributor: 'Silchar Generic Hub', purchaseDate: dateStrDaysAgo(25) }] },
-        { id: 'm11', name: 'Glycomet-GP 1', salt: 'Glimepiride 1mg + Metformin 500mg', gst: 5, unitsPerStrip: 15, schedule: 'H', category: 'Branded', rack: 'C-3', minStrips: 6, barcode: '8901234560158',
-          batches: [{ batchId: 'b11', batchNo: 'GG109', expiry: '2027-08', mrp: 158.00, ptr: 112.00, effectiveCostPerUnit: 7.47, unitStock: 90, distributor: 'Barak Valley Pharma', purchaseDate: dateStrDaysAgo(75) }] },
-        { id: 'm12', name: 'Telma 40', salt: 'Telmisartan 40mg', gst: 5, unitsPerStrip: 15, schedule: 'H', category: 'Branded', rack: 'C-4', minStrips: 6, barcode: '8901234560165',
-          batches: [{ batchId: 'b12', batchNo: 'TL408', expiry: '2027-09', mrp: 245.00, ptr: 175.00, effectiveCostPerUnit: 11.67, unitStock: 75, distributor: 'Northeast Medico', purchaseDate: dateStrDaysAgo(80) }] }
+        mkSale('s1', 'RMS-2026-1007', 0, 12, 10, 'Suresh Singh', '9862100112', 'Dr. Roy', 'UPI', 0, [
+          mkLine('m2', 'Clavam 625', 'Branded', 'CL804', '2027-11', 2, 'strip', 10, 202, 13.09, 5, 'H1'),
+          mkLine('m5', 'Pan-D', 'Branded', 'PD402', '2027-12', 1, 'strip', 15, 199, 9.47, 5, 'H')
+        ], 'percent', 0),
+        mkSale('s2', 'RMS-2026-1006', 0, 10, 25, 'Meera Devi', '9436011229', 'Dr. Sen', 'Cash', 20, [
+          mkLine('m9', 'Shelcal 500', 'OTC', 'SH501', '2027-11', 2, 'strip', 15, 144, 6.80, 5, 'General'),
+          mkLine('m4', 'Calpol 650', 'Generic', 'CP221', '2028-01', 3, 'strip', 15, 30.90, 1.40, 5, 'General')
+        ], 'amount', 20),
+        mkSale('s3', 'RMS-2026-1005', 1, 18, 40, 'Ramesh Das', '9862112233', 'Dr. Das', 'Khata', 0, [
+          mkLine('m12', 'Telma 40', 'Branded', 'TL408', '2027-09', 2, 'strip', 15, 245, 11.67, 5, 'H')
+        ], 'percent', 0),
+        mkSale('s4', 'RMS-2026-1004', 1, 11, 15, 'Walk-in Customer', '', '-', 'Cash', 0, [
+          mkLine('m8', 'Azithral 500', 'Branded', 'AZ901', '2027-10', 2, 'strip', 5, 132, 18.80, 5, 'H1'),
+          mkLine('m4', 'Calpol 650', 'Generic', 'CP221', '2028-01', 2, 'strip', 15, 30.90, 1.40, 5, 'General')
+        ], 'percent', 0),
+        mkSale('s5', 'RMS-2026-1003', 2, 16, 20, 'Anita Sharma', '9436055441', 'Dr. Sen', 'UPI', 27.80, [
+          mkLine('m5', 'Pan-D', 'Branded', 'PD402', '2027-12', 2, 'strip', 15, 199, 9.47, 5, 'H'),
+          mkLine('m11', 'Glycomet-GP 1', 'Branded', 'GG109', '2027-08', 1, 'strip', 15, 158, 7.47, 5, 'H')
+        ], 'percent', 5),
+        mkSale('s6', 'RMS-2026-1002', 3, 14, 5, 'Bikash Roy', '8731099882', 'Dr. Roy', 'Cash', 0, [
+          mkLine('m2', 'Clavam 625', 'Branded', 'CL804', '2027-11', 3, 'strip', 10, 202, 13.09, 5, 'H1')
+        ], 'percent', 0),
+        mkSale('s7', 'RMS-2026-1001', 4, 12, 30, 'Walk-in Customer', '', '-', 'UPI', 10, [
+          mkLine('m9', 'Shelcal 500', 'OTC', 'SH501', '2027-11', 3, 'strip', 15, 144, 6.80, 5, 'General')
+        ], 'amount', 10)
       ];
     }
 
@@ -1192,9 +1335,7 @@
     let pinBuffer = '';
     let pendingOwnerAction = null;
     let cart = [];
-    let fastMoversOpen = true;
-    let speechRec = null;
-    let isListening = false;
+    let discountType = 'percent';
     let paymentMode = 'Cash';
     let stockFilter = 'all';
     let distFilter = 'all';
@@ -1268,28 +1409,145 @@
       const makeIcon = size => {
         const c = document.createElement('canvas'); c.width = size; c.height = size;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#047857'; ctx.fillRect(0, 0, size, size);
-        ctx.fillStyle = '#ffffff'; ctx.font = `800 ${Math.round(size * 0.45)}px Inter, sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('R+', size / 2, size / 2 + size * 0.03);
+        const r = Math.round(size * 0.22);
+        const pad = Math.round(size * 0.04);
+        const w = size - pad * 2;
+        ctx.fillStyle = '#05070A';
+        ctx.beginPath();
+        ctx.moveTo(pad + r, pad);
+        ctx.arcTo(pad + w, pad, pad + w, pad + w, r);
+        ctx.arcTo(pad + w, pad + w, pad, pad + w, r);
+        ctx.arcTo(pad, pad + w, pad, pad, r);
+        ctx.arcTo(pad, pad, pad + w, pad, r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#D4AF37';
+        ctx.lineWidth = Math.max(4, Math.round(size * 0.045));
+        ctx.stroke();
+
+        // Bold crisp white "R"
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `800 ${Math.round(size * 0.54)}px Inter, Arial, sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('R', size * 0.16, size * 0.54);
+
+        // Vibrant emerald-green medical "+"
+        const grad = ctx.createLinearGradient(size * 0.55, size * 0.28, size * 0.88, size * 0.72);
+        grad.addColorStop(0, '#10B981');
+        grad.addColorStop(1, '#059669');
+        ctx.fillStyle = grad;
+        const cx = size * 0.72, cy = size * 0.50, arm = size * 0.14, thick = size * 0.095;
+        ctx.fillRect(cx - thick / 2, cy - arm, thick, arm * 2);
+        ctx.fillRect(cx - arm, cy - thick / 2, arm * 2, thick);
         return c.toDataURL('image/png');
       };
+      const icon192 = makeIcon(192);
+      const icon512 = makeIcon(512);
+      const appleLink = document.getElementById('apple-touch-icon-link');
+      if (appleLink) appleLink.href = icon192;
+
       const manifest = {
-        name: 'R Medical Stores — Pharmacy POS',
-        short_name: 'R Medical',
+        name: 'R Medical Stores',
+        short_name: 'R+',
         start_url: '.',
         display: 'standalone',
-        background_color: '#f8fafc',
-        theme_color: '#047857',
+        background_color: '#000000',
+        theme_color: '#056B4D',
         icons: [
-          { src: makeIcon(192), sizes: '192x192', type: 'image/png' },
-          { src: makeIcon(512), sizes: '512x512', type: 'image/png' }
+          { src: icon192, sizes: '192x192', type: 'image/png' },
+          { src: icon512, sizes: '512x512', type: 'image/png' }
         ]
       };
       const link = document.createElement('link');
       link.rel = 'manifest';
       link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
       document.head.appendChild(link);
+    }
+
+    // 3-Tier Opening Crest Logo Loader (customLogoDataUrl -> ./logo.png -> ./logo.jpg -> Embedded SVG)
+    function applyOpeningLogo(imgEl, fallbackEl) {
+      if (!imgEl) return;
+      const custom = appState.storeSettings?.customLogoDataUrl || '';
+      const showImg = () => { imgEl.classList.remove('hidden'); if (fallbackEl) fallbackEl.classList.add('hidden'); };
+      const showFallback = () => { imgEl.classList.add('hidden'); if (fallbackEl) fallbackEl.classList.remove('hidden'); };
+
+      if (custom) {
+        imgEl.onerror = showFallback;
+        imgEl.onload = showImg;
+        imgEl.src = custom;
+        return;
+      }
+      imgEl.onload = showImg;
+      imgEl.onerror = () => {
+        imgEl.onerror = showFallback;
+        imgEl.src = './logo.jpg';
+      };
+      imgEl.src = './logo.png';
+    }
+
+    let splashTimer = null;
+    function initSplashScreen() {
+      applyOpeningLogo(document.getElementById('splash-logo-img'), document.getElementById('splash-logo-svg'));
+      splashTimer = setTimeout(dismissSplash, 1600);
+    }
+
+    function dismissSplash() {
+      if (splashTimer) { clearTimeout(splashTimer); splashTimer = null; }
+      const el = document.getElementById('splash-screen');
+      if (!el || el.classList.contains('hidden')) return;
+      el.classList.add('splash-fade-out');
+      setTimeout(() => el.classList.add('hidden'), 360);
+    }
+
+    function openBrandCardModal() {
+      const s = appState.storeSettings;
+      document.getElementById('bc-name').textContent = s.storeName;
+      document.getElementById('bc-address').textContent = s.address;
+      document.getElementById('bc-phone').textContent = s.phone;
+      document.getElementById('bc-gstin').textContent = s.gstin;
+      document.getElementById('bc-dl').textContent = s.dlNumbers;
+      const host = document.getElementById('brand-card-svg-host');
+      if (!host.innerHTML) host.innerHTML = document.getElementById('splash-logo-svg').outerHTML.replace('id="splash-logo-svg"', '');
+      applyOpeningLogo(document.getElementById('brand-card-img'), host);
+      document.getElementById('brand-card-modal').classList.remove('hidden');
+    }
+
+    function handleLogoUpload(e) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = async () => {
+          const maxDim = 640;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          appState.storeSettings.customLogoDataUrl = c.toDataURL('image/jpeg', 0.88);
+          await saveState();
+          refreshSettingsLogoPreview();
+          showToast('Opening logo saved!', 'success');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(f);
+    }
+
+    async function resetOpeningLogo() {
+      appState.storeSettings.customLogoDataUrl = '';
+      await saveState();
+      refreshSettingsLogoPreview();
+      showToast('Reset to default logo (./logo.png).', 'success');
+    }
+
+    function refreshSettingsLogoPreview() {
+      const img = document.getElementById('set-logo-preview');
+      const tag = document.getElementById('set-logo-default-tag');
+      if (!img || !tag) return;
+      applyOpeningLogo(img, tag);
     }
 
     window.addEventListener('beforeinstallprompt', e => {
@@ -1309,10 +1567,13 @@
     function updateStatusBadges() {
       const net = document.getElementById('hdr-net-badge');
       net.textContent = navigator.onLine ? 'Online' : 'Offline';
-      net.className = `px-1.5 py-0.2 rounded font-bold ${navigator.onLine ? 'bg-emerald-800/80' : 'bg-amber-500 text-slate-950'}`;
+      net.className = navigator.onLine
+        ? 'bg-black/20 text-emerald-50 border border-white/10 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap'
+        : 'bg-amber-400 text-slate-950 border border-amber-300 rounded-full px-2 py-0.5 text-[11px] font-extrabold whitespace-nowrap';
       const cam = document.getElementById('hdr-cam-badge');
       const isSecure = location.protocol === 'https:' || location.hostname === 'localhost';
       cam.textContent = isSecure ? 'HTTPS Cam' : 'HTTP (No Cam)';
+      cam.className = 'bg-black/20 text-emerald-50 border border-white/10 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap';
     }
 
     window.addEventListener('online', updateStatusBadges);
@@ -1322,6 +1583,7 @@
       setupPWAManifest();
       updateStatusBadges();
       await loadState();
+      initSplashScreen();
       syncHeaderUI();
       document.getElementById('daily-date-picker').value = dailySelectedDate;
       document.getElementById('zrep-date').value = dateStrDaysAgo(0);
@@ -1360,7 +1622,7 @@
       document.getElementById('hdr-store-name').textContent = appState.storeSettings.storeName;
       const btn = document.getElementById('owner-lock-btn');
       btn.innerHTML = isOwnerMode ? `<span>🔓</span><span>Owner</span>` : `<span>🔒</span><span>Staff</span>`;
-      btn.className = `h-9 px-2.5 rounded-xl text-white text-[11px] font-extrabold flex items-center gap-1 transition ${isOwnerMode ? 'bg-emerald-900 border border-emerald-400' : 'bg-slate-900/80'}`;
+      btn.className = `h-9 px-3 rounded-xl active:scale-95 text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition ${isOwnerMode ? 'bg-amber-400 text-slate-950' : 'bg-[#0F172A] text-white'}`;
     }
 
     function toggleOwnerLock() {
@@ -1432,7 +1694,7 @@
     }
 
     function refreshActiveView() {
-      if (currentTab === 'pos') { renderFastMovers(); renderPOSList(); updateHeldBadge(); }
+      if (currentTab === 'pos') { renderPOSList(); updateHeldBadge(); }
       else if (currentTab === 'stock') renderStockList();
       else if (currentTab === 'purchase') { if (!isOwnerMode) return switchTab('pos'); populatePurchaseForm(); renderRecentPurchases(); }
       else if (currentTab === 'daily') renderDailyTab();
@@ -1442,96 +1704,12 @@
     }
 
     // =========================================================================
-    // 5. TAB 1: POS BILLING, RUSH-HOUR SPEED PACK, CHECKOUT & LIVE UPI QR
+    // 5. TAB 1: POS BILLING, HOLD BILL, CHECKOUT & LIVE UPI QR
     // =========================================================================
     function quickSearchPOS(t) { document.getElementById('pos-search').value = t; renderPOSList(); }
     function clearPOSSearch() { document.getElementById('pos-search').value = ''; renderPOSList(); }
 
-    // 5A. Voice Search (Web Speech API - en-IN)
-    function toggleVoiceSearch() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return showToast('Voice search is not supported in this browser. Use Chrome on Android.', 'warning');
-      if (isListening && speechRec) {
-        try { speechRec.stop(); } catch {}
-        return;
-      }
-      try {
-        speechRec = new SR();
-        speechRec.lang = 'en-IN';
-        speechRec.interimResults = true;
-        speechRec.maxAlternatives = 1;
-        speechRec.onstart = () => {
-          isListening = true;
-          const btn = document.getElementById('voice-search-btn');
-          btn.className = 'absolute right-1.5 top-1.5 w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center text-sm animate-pulse shadow';
-          showToast('Listening... speak medicine name', 'warning');
-        };
-        speechRec.onresult = e => {
-          const transcript = Array.from(e.results).map(r => r[0].transcript).join(' ').trim();
-          document.getElementById('pos-search').value = transcript;
-          renderPOSList();
-        };
-        speechRec.onerror = e => {
-          const msg = e.error === 'not-allowed' ? 'Microphone permission denied. Allow mic in Chrome settings.' : `Voice error: ${e.error}`;
-          showToast(msg, 'error');
-        };
-        speechRec.onend = () => {
-          isListening = false;
-          const btn = document.getElementById('voice-search-btn');
-          if (btn) btn.className = 'absolute right-1.5 top-1.5 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center text-sm transition';
-        };
-        speechRec.start();
-      } catch {
-        showToast('Could not start voice search.', 'error');
-      }
-    }
-
-    // 5B. Top Fast-Movers 3-Column Tap Grid (Auto-ranked + Pinned)
-    function toggleFastMovers() {
-      fastMoversOpen = !fastMoversOpen;
-      document.getElementById('fast-movers-grid').classList.toggle('hidden', !fastMoversOpen);
-      document.getElementById('fm-chevron').textContent = fastMoversOpen ? '▲ Hide' : '▼ Show';
-    }
-
-    function renderFastMovers() {
-      const grid = document.getElementById('fast-movers-grid');
-      if (!grid) return;
-      const salesQty = {};
-      appState.sales.filter(s => s.status !== 'Returned').forEach(s => {
-        (s.lines || []).forEach(l => { salesQty[l.medId] = (salesQty[l.medId] || 0) + (Number(l.unitsDeducted) || 1); });
-      });
-      const ranked = appState.medicines
-        .filter(m => getFEFO(m).length > 0)
-        .sort((a, b) => {
-          if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
-          const diff = (salesQty[b.id] || 0) - (salesQty[a.id] || 0);
-          return diff !== 0 ? diff : getTotalUnits(b) - getTotalUnits(a);
-        })
-        .slice(0, 9);
-
-      grid.innerHTML = ranked.length ? ranked.map(m => {
-        const fefo = getFEFO(m)[0];
-        const tot = getTotalUnits(m);
-        return `<button type="button" onclick="addToCart('${m.id}')" class="p-2 rounded-xl bg-slate-50 hover:bg-emerald-50 active:scale-95 border border-slate-200 text-left transition flex flex-col justify-between min-h-[64px]">
-          <div class="font-extrabold text-[11px] text-slate-900 leading-tight line-clamp-2">${m.pinned ? '★ ' : ''}${esc(m.name)}</div>
-          <div class="flex items-center justify-between mt-1 text-[10px]">
-            <span class="font-mono font-bold text-emerald-700">₹${fefo.mrp}</span>
-            <span class="text-slate-500 font-semibold">${fmtStock(tot, m.unitsPerStrip)}</span>
-          </div>
-        </button>`;
-      }).join('') : `<div class="col-span-3 text-center text-[11px] text-slate-400 py-2">Add stocked medicines to populate Fast-Movers.</div>`;
-    }
-
-    async function togglePinMed(medId) {
-      const m = appState.medicines.find(x => x.id === medId);
-      if (!m) return;
-      m.pinned = !m.pinned;
-      await saveState();
-      renderStockList();
-      showToast(m.pinned ? `Pinned ${m.name} to Fast-Movers ★` : `Unpinned ${m.name}`, 'success');
-    }
-
-    // 5C. Hold Bill / Park & Resume
+    // 5A. Hold Bill / Park & Resume
     function updateHeldBadge() {
       const n = (appState.heldBills || []).length;
       const lbl = document.getElementById('held-count-label');
@@ -1556,7 +1734,9 @@
         id: 'hb_' + Date.now(),
         note,
         timeISO: new Date().toISOString(),
-        discPct: c.discPct,
+        discountType: c.discountType,
+        discountValue: c.discountValue,
+        discountAmount: c.discountAmount,
         total: c.grandTotal,
         itemCount: cart.length,
         patientName: document.getElementById('chk-patient').value.trim(),
@@ -1575,11 +1755,12 @@
       const list = appState.heldBills || [];
       document.getElementById('held-bills-list').innerHTML = list.length ? list.map(hb => {
         const tm = new Date(hb.timeISO).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        const dTag = hb.discountAmount > 0 ? (hb.discountType === 'amount' ? ` • Flat ₹${hb.discountValue} off` : ` • ${hb.discountValue}% off`) : '';
         return `<div class="bg-white rounded-2xl border border-slate-200 p-3 space-y-2 text-xs">
           <div class="flex items-start justify-between gap-2">
             <div>
               <strong class="text-sm text-slate-900">${esc(hb.note)}</strong>
-              <div class="text-[11px] text-slate-500">${hb.itemCount} item(s) • Parked at ${tm}${hb.discPct ? ` • ${hb.discPct}% disc` : ''}</div>
+              <div class="text-[11px] text-slate-500">${hb.itemCount} item(s) • Parked at ${tm}${dTag}</div>
             </div>
             <strong class="font-mono text-base text-emerald-700">${fmtINR(hb.total)}</strong>
           </div>
@@ -1603,7 +1784,9 @@
             id: 'hb_' + (Date.now() + 1),
             note: (document.getElementById('chk-patient')?.value || '').trim() || 'Auto-Parked Cart',
             timeISO: new Date().toISOString(),
-            discPct: cur.discPct,
+            discountType: cur.discountType,
+            discountValue: cur.discountValue,
+            discountAmount: cur.discountAmount,
             total: cur.grandTotal,
             itemCount: cart.length,
             patientName: document.getElementById('chk-patient').value.trim(),
@@ -1614,7 +1797,15 @@
         }
         appState.heldBills = appState.heldBills.filter(x => x.id !== id);
         cart = JSON.parse(JSON.stringify(hb.items));
-        document.getElementById('chk-disc').value = hb.discPct || 0;
+        const restoredType = hb.discountType || 'percent';
+        setDiscountType(restoredType, false);
+        if (restoredType === 'amount') {
+          document.getElementById('chk-disc-flat').value = hb.discountValue || 0;
+          document.getElementById('chk-disc').value = 0;
+        } else {
+          document.getElementById('chk-disc').value = hb.discountValue ?? hb.discPct ?? 0;
+          document.getElementById('chk-disc-flat').value = 0;
+        }
         document.getElementById('chk-patient').value = hb.patientName || '';
         document.getElementById('chk-phone').value = hb.patientPhone || '';
         document.getElementById('chk-doctor').value = hb.doctorName || '';
@@ -1640,12 +1831,6 @@
       openHeldBillsSheet();
       showToast('Held bill deleted.', 'warning');
     }
-
-    // =========================================================================
-    // 5. TAB 1: POS BILLING, SUBSTITUTES, CHECKOUT & LIVE UPI QR
-    // =========================================================================
-    function quickSearchPOS(t) { document.getElementById('pos-search').value = t; renderPOSList(); }
-    function clearPOSSearch() { document.getElementById('pos-search').value = ''; renderPOSList(); }
 
     function renderPOSList() {
       const q = (document.getElementById('pos-search').value || '').trim().toLowerCase();
@@ -1706,26 +1891,44 @@
     }
 
     function calcCart() {
-      const discPct = Math.min(50, Math.max(0, parseFloat(document.getElementById('chk-disc')?.value) || 0));
       const doRound = document.getElementById('chk-roundoff')?.checked ?? appState.storeSettings.autoRoundOff;
-      let gross = 0, taxable = 0, cgst = 0, net = 0;
-      const lines = cart.map(item => {
+      let gross = 0;
+      const rawLines = cart.map(item => {
         const med = appState.medicines.find(m => m.id === item.medId);
         const b = med.batches.find(x => x.batchId === item.batchId);
         const rate = item.unitMode === 'strip' ? b.mrp : (b.mrp / med.unitsPerStrip);
         const unitCost = Number(b.effectiveCostPerUnit) || ((Number(b.ptr) || 0) / med.unitsPerStrip);
         const unitsDeducted = item.unitMode === 'strip' ? item.qty * med.unitsPerStrip : item.qty;
         const lineGross = rate * item.qty;
-        const lineNet = lineGross * (1 - discPct / 100);
-        const gstRate = Number(med.gst) || 0;
-        const lineTaxable = gstRate > 0 ? lineNet / (1 + gstRate / 100) : lineNet;
-        const lineGst = lineNet - lineTaxable;
-        gross += lineGross; taxable += lineTaxable; cgst += lineGst / 2; net += lineNet;
-        return { ...item, medName: med.name, category: med.category || 'Branded', schedule: med.schedule, unitsPerStrip: med.unitsPerStrip, batchNo: b.batchNo, expiry: b.expiry, rate, unitCost, unitsDeducted, lineGross, lineNet, gstRate, lineTaxable, cgst: lineGst / 2, sgst: lineGst / 2 };
+        gross += lineGross;
+        return { ...item, medName: med.name, category: med.category || 'Branded', schedule: med.schedule, unitsPerStrip: med.unitsPerStrip, batchNo: b.batchNo, expiry: b.expiry, rate, unitCost, unitsDeducted, lineGross, gstRate: Number(med.gst) || 0 };
       });
-      const discountAmount = Number((gross - net).toFixed(2));
-      const grandTotal = doRound ? Math.round(net) : Number(net.toFixed(2));
-      return { lines, discPct, gross, discountAmount, taxable, cgst, sgst: cgst, grandTotal };
+
+      let discountValue = 0;
+      let discountAmount = 0;
+      if (discountType === 'amount') {
+        const rawFlat = Math.max(0, parseFloat(document.getElementById('chk-disc-flat')?.value) || 0);
+        discountValue = Math.min(gross, rawFlat);
+        discountAmount = Number(discountValue.toFixed(2));
+      } else {
+        discountValue = Math.min(100, Math.max(0, parseFloat(document.getElementById('chk-disc')?.value) || 0));
+        discountAmount = Number((gross * (discountValue / 100)).toFixed(2));
+      }
+
+      const discRatio = gross > 0 ? (discountAmount / gross) : 0;
+      let taxable = 0, cgst = 0, net = 0;
+      const lines = rawLines.map(l => {
+        const lineNet = Number((l.lineGross * (1 - discRatio)).toFixed(2));
+        const lineTaxable = l.gstRate > 0 ? lineNet / (1 + l.gstRate / 100) : lineNet;
+        const lineGst = lineNet - lineTaxable;
+        taxable += lineTaxable; cgst += lineGst / 2; net += lineNet;
+        return { ...l, lineNet, lineTaxable, cgst: lineGst / 2, sgst: lineGst / 2 };
+      });
+
+      const netAfterDisc = Math.max(0, Number((gross - discountAmount).toFixed(2)));
+      const grandTotal = doRound ? Math.round(netAfterDisc) : netAfterDisc;
+      const effectiveDiscPct = gross > 0 ? (discountAmount / gross) * 100 : 0;
+      return { lines, discountType, discountValue, discountAmount, effectiveDiscPct, gross, taxable, cgst, sgst: cgst, grandTotal };
     }
 
     function updateFloatingCartBar() {
@@ -1738,31 +1941,44 @@
     }
 
     function openCartSheet() {
-      document.getElementById('chk-roundoff').checked = appState.storeSettings.autoRoundOff;
-      document.getElementById('chk-khata-cust').innerHTML = appState.khataCustomers.map(c => `<option value="${c.id}">${esc(c.name)} (${c.phone}) — Due ₹${getCustBal(c.id).toFixed(0)}</option>`).join('');
-      renderCartSheet();
-      document.getElementById('cart-sheet').classList.remove('hidden');
-    }
-    function closeCartSheet() { document.getElementById('cart-sheet').classList.add('hidden'); }
-    function clearCart() { cart = []; document.getElementById('chk-disc').value = 0; closeCartSheet(); updateFloatingCartBar(); }
-    function setCartDisc(v) { document.getElementById('chk-disc').value = v; renderCartSheet(); }
-
-    function stepCartQty(id, d) {
-      const it = cart.find(c => c.cartId === id); if (!it) return;
-      const med = appState.medicines.find(m => m.id === it.medId), b = med.batches.find(x => x.batchId === it.batchId);
-      if (it.qty + d <= 0) { cart = cart.filter(c => c.cartId !== id); if (!cart.length) closeCartSheet(); }
-      else {
-        const mult = it.unitMode === 'strip' ? med.unitsPerStrip : 1;
-        if ((it.qty + d) * mult > b.unitStock) return showToast('Max stock reached.', 'warning');
-        it.qty += d;
+      try {
+        const ro = document.getElementById('chk-roundoff');
+        if (ro) ro.checked = !!appState.storeSettings.autoRoundOff;
+        const khSel = document.getElementById('chk-khata-cust');
+        if (khSel) {
+          khSel.innerHTML = appState.khataCustomers.length
+            ? appState.khataCustomers.map(c => `<option value="${c.id}">${esc(c.name)} (${c.phone}) — Due ₹${getCustBal(c.id).toFixed(0)}</option>`).join('')
+            : `<option value="">No Khata customers yet</option>`;
+        }
+        renderCartSheet();
+        document.getElementById('cart-sheet').classList.remove('hidden');
+      } catch (err) {
+        console.error('openCartSheet error:', err);
+        showToast('Could not open cart. Please try again.', 'error');
       }
-      updateFloatingCartBar(); renderCartSheet();
     }
-
-    function setCartUnitMode(id, mode) {
-      const it = cart.find(c => c.cartId === id); if (!it) return;
-      const med = appState.medicines.find(m => m.id === it.medId), b = med.batches.find(x => x.batchId === it.batchId);
-      it.unitMode = mode;
+    window.openCartSheet = openCartSheet;
+    window.openCartModal = openCartSheet;
+    function closeCartSheet() { document.getElementById('cart-sheet').classList.add('hidden'); }
+    function clearCart() {
+      cart = [];
+      document.getElementById('chk-disc').value = 0;
+      document.getElementById('chk-disc-flat').value = 0;
+      setDiscountType('percent', false);
+      closeCartSheet();
+      updateFloatingCartBar();
+    }
+    function setDiscountType(type, rerender = true) {
+      discountType = type === 'amount' ? 'amount' : 'percent';
+      const isAmt = discountType === 'amount';
+      document.getElementById('disc-mode-percent').className = `px-3 py-1 rounded-lg text-[11px] transition ${!isAmt ? 'font-extrabold bg-emerald-600 text-white shadow-xs' : 'font-bold text-slate-700'}`;
+      document.getElementById('disc-mode-amount').className = `px-3 py-1 rounded-lg text-[11px] transition ${isAmt ? 'font-extrabold bg-emerald-600 text-white shadow-xs' : 'font-bold text-slate-700'}`;
+      document.getElementById('disc-percent-row').classList.toggle('hidden', isAmt);
+      document.getElementById('disc-amount-row').classList.toggle('hidden', !isAmt);
+      if (rerender) renderCartSheet();
+    }
+    function setCartDisc(v) { document.getElementById('chk-disc').value = v; renderCartSheet(); }
+    function setCartDiscFlat(v) { document.getElementById('chk-disc-flat').value = v; renderCartSheet(); }
       const maxQ = mode === 'strip' ? Math.floor(b.unitStock / med.unitsPerStrip) : b.unitStock;
       if (it.qty > maxQ) it.qty = Math.max(1, maxQ);
       updateFloatingCartBar(); renderCartSheet();
@@ -1780,7 +1996,11 @@
           </div>
         </div>`).join('');
       document.getElementById('chk-gross').textContent = fmtINR(c.gross);
-      document.getElementById('chk-disc-amt').textContent = '-' + fmtINR(c.discountAmount);
+      const flatInput = document.getElementById('chk-disc-flat');
+      if (flatInput) flatInput.max = c.gross.toFixed(2);
+      document.getElementById('chk-disc-amt').textContent = c.discountType === 'amount' && c.discountAmount > 0
+        ? `-${fmtINR(c.discountAmount)} (≈ ${c.effectiveDiscPct.toFixed(1)}% off)`
+        : `-${fmtINR(c.discountAmount)}`;
       document.getElementById('chk-gst').textContent = fmtINR(c.cgst + c.sgst);
       document.getElementById('chk-grand').textContent = fmtINR(c.grandTotal);
       const hasSch = c.lines.some(l => l.schedule !== 'General');
@@ -1829,20 +2049,26 @@
     }
 
     function renderCheckoutUPIQR() {
-      const amt = getCheckoutUPIAmount();
-      const uri = buildUPIUri(amt);
-      const box = document.getElementById('chk-upi-qr-box');
-      if (!uri) return box.classList.add('hidden');
-      box.classList.remove('hidden');
-      document.getElementById('chk-upi-qr-amt').textContent = fmtINR(amt);
-      const cv = document.getElementById('chk-upi-qr-canvas');
-      cv.innerHTML = '';
-      if (typeof QRCode !== 'undefined') new QRCode(cv, { text: uri, width: 92, height: 92 });
+      try {
+        const amt = getCheckoutUPIAmount();
+        const uri = buildUPIUri(amt);
+        const box = document.getElementById('chk-upi-qr-box');
+        if (!box) return;
+        if (!uri) return box.classList.add('hidden');
+        box.classList.remove('hidden');
+        document.getElementById('chk-upi-qr-amt').textContent = fmtINR(amt);
+        const cv = document.getElementById('chk-upi-qr-canvas');
+        cv.innerHTML = '';
+        if (typeof QRCode !== 'undefined') new QRCode(cv, { text: uri, width: 92, height: 92 });
+      } catch (err) {
+        console.warn('UPI QR render skipped:', err);
+      }
     }
 
     function openFullscreenQR() {
-      const amt = getCheckoutUPIAmount(), uri = buildUPIUri(amt);
-      if (!uri) return;
+      const amt = getCheckoutUPIAmount();
+      const uri = buildUPIUri(amt);
+      if (!uri) return showToast('Configure Shop UPI ID in Settings first.', 'warning');
       document.getElementById('fs-qr-store').textContent = appState.storeSettings.storeName;
       document.getElementById('fs-qr-amt').textContent = fmtINR(amt);
       document.getElementById('fs-qr-vpa').textContent = appState.storeSettings.upiId;
@@ -1853,76 +2079,124 @@
     }
 
     async function completeCheckout() {
-      if (!cart.length) return;
+      if (!cart.length) return showToast('Cart is empty.', 'warning');
       const c = calcCart();
+      const patName = document.getElementById('chk-patient').value.trim() || 'Walk-in Customer';
+      const patPhone = cleanPhone(document.getElementById('chk-phone').value);
+      const docName = document.getElementById('chk-doctor').value.trim() || '-';
       const hasSch = c.lines.some(l => l.schedule !== 'General');
-      const patient = document.getElementById('chk-patient').value.trim();
-      const phone = document.getElementById('chk-phone').value.trim();
-      const doctor = document.getElementById('chk-doctor').value.trim();
-      if (hasSch && (!patient || !doctor)) return showToast('Schedule H/H1 requires Patient Name & Doctor Name!', 'error');
-
-      let cashPaid = 0, upiPaid = 0, khataAdded = 0, khataCustId = null;
-      if (paymentMode === 'Cash') cashPaid = c.grandTotal;
-      else if (paymentMode === 'UPI') upiPaid = c.grandTotal;
-      else if (paymentMode === 'Split') { cashPaid = parseFloat(document.getElementById('chk-split-cash').value) || 0; upiPaid = Math.max(0, c.grandTotal - cashPaid); }
-      else if (paymentMode === 'Khata') {
-        khataCustId = document.getElementById('chk-khata-cust').value;
-        if (!khataCustId) return showToast('Select a Khata customer.', 'error');
-        const upfront = Math.min(c.grandTotal, Math.max(0, parseFloat(document.getElementById('chk-khata-paid').value) || 0));
-        if (document.getElementById('chk-khata-mode').value === 'UPI') upiPaid = upfront; else cashPaid = upfront;
-        khataAdded = c.grandTotal - upfront;
+      if (hasSch && (patName === 'Walk-in Customer' || docName === '-')) {
+        return showToast('Patient & Doctor Name required for Schedule H / H1 drugs!', 'error');
       }
 
+      let cashPaid = 0, upiPaid = 0, khataAdded = 0, khataCustId = '';
+      if (paymentMode === 'Cash') { cashPaid = c.grandTotal; }
+      else if (paymentMode === 'UPI') { upiPaid = c.grandTotal; }
+      else if (paymentMode === 'Split') {
+        cashPaid = Math.min(c.grandTotal, Math.max(0, parseFloat(document.getElementById('chk-split-cash').value) || 0));
+        upiPaid = Number(Math.max(0, c.grandTotal - cashPaid).toFixed(2));
+      } else if (paymentMode === 'Khata') {
+        khataCustId = document.getElementById('chk-khata-cust').value;
+        if (!khataCustId) return showToast('Select a Khata customer first.', 'error');
+        const upfront = Math.min(c.grandTotal, Math.max(0, parseFloat(document.getElementById('chk-khata-paid').value) || 0));
+        const upMode = document.getElementById('chk-khata-mode').value;
+        if (upMode === 'UPI') upiPaid = upfront; else cashPaid = upfront;
+        khataAdded = Number(Math.max(0, c.grandTotal - upfront).toFixed(2));
+      }
+
+      // Deduct stock from exact FEFO batches
       c.lines.forEach(l => {
-        const b = appState.medicines.find(m => m.id === l.medId).batches.find(x => x.batchId === l.batchId);
-        b.unitStock = Math.max(0, b.unitStock - l.unitsDeducted);
+        const med = appState.medicines.find(m => m.id === l.medId);
+        const b = med?.batches.find(x => x.batchId === l.batchId);
+        if (b) b.unitStock = Math.max(0, b.unitStock - l.unitsDeducted);
       });
 
-      const invoiceNo = `RMS-${new Date().getFullYear()}-${String(appState.invoiceCounter++).padStart(4, '0')}`;
-      const today = dateStrDaysAgo(0);
-      if (paymentMode === 'Khata' && khataCustId) {
-        appState.khataEntries.push({ id: 'ke_' + Date.now(), customerId: khataCustId, date: today, type: 'debit', amount: c.grandTotal, mode: 'Bill', ref: invoiceNo, note: `POS (${c.lines.length} items)` });
-        if (cashPaid + upiPaid > 0) appState.khataEntries.push({ id: 'ke_' + (Date.now() + 1), customerId: khataCustId, date: today, type: 'credit', amount: cashPaid + upiPaid, mode: upiPaid > 0 ? 'UPI' : 'Cash', ref: invoiceNo, note: 'Upfront' });
+      const invNo = `RMS-${new Date().getFullYear()}-${String(appState.invoiceCounter++).padStart(4, '0')}`;
+      const sale = {
+        id: 's_' + Date.now(),
+        invoiceNo: invNo,
+        dateISO: new Date().toISOString(),
+        patientName: patName,
+        patientPhone: patPhone,
+        doctorName: docName,
+        paymentMode,
+        cashPaid,
+        upiPaid,
+        khataAdded,
+        khataCustId,
+        paidNow: Number((cashPaid + upiPaid).toFixed(2)),
+        status: 'Completed',
+        gross: c.gross,
+        discountType: c.discountType,
+        discountValue: c.discountValue,
+        discountAmount: c.discountAmount,
+        taxable: c.taxable,
+        cgst: c.cgst,
+        sgst: c.sgst,
+        grandTotal: c.grandTotal,
+        lines: c.lines
+      };
+
+      appState.sales.unshift(sale);
+      if (khataCustId && khataAdded > 0) {
+        appState.khataEntries.push({
+          id: 'ke_' + Date.now(),
+          customerId: khataCustId,
+          date: dateStrDaysAgo(0),
+          type: 'debit',
+          amount: khataAdded,
+          mode: 'Bill',
+          ref: invNo,
+          note: `${c.lines.length} item(s)`
+        });
       }
 
-      const sale = { id: 'inv_' + Date.now(), invoiceNo, dateISO: new Date().toISOString(), patientName: patient || 'Walk-in Customer', patientPhone: phone, doctorName: doctor || '-', paymentMode, cashPaid, upiPaid, khataAdded, khataCustId, paidNow: cashPaid + upiPaid, status: 'Completed', ...c };
-      appState.sales.unshift(sale);
       await saveState();
-      clearCart(); setPaymentMode('Cash'); renderPOSList();
-      showToast(`Bill ${invoiceNo} saved!`, 'success');
+      document.getElementById('chk-patient').value = '';
+      document.getElementById('chk-phone').value = '';
+      document.getElementById('chk-doctor').value = '';
+      clearCart();
+      renderPOSList();
       openInvoiceSheet(sale);
+      showToast(`Bill ${invNo} completed!`, 'success');
     }
 
     // =========================================================================
-    // 6. UNIVERSAL BARCODE & GS1 QR SCANNER (html5-qrcode)
+    // 6. UNIVERSAL BARCODE & GS1 QR SCANNER
     // =========================================================================
     function parseGS1(raw) {
-      let gtin = raw.trim(), batch = '', exp = '';
-      const m01 = raw.match(/\(01\)(\d{13,14})/);
-      if (m01) gtin = m01[1].replace(/^0/, '');
-      const m10 = raw.match(/\(10\)([A-Za-z0-9\-]+)/);
-      if (m10) batch = m10[1];
-      const m17 = raw.match(/\(17\)(\d{6})/);
-      if (m17) exp = `20${m17[1].slice(0, 2)}-${m17[1].slice(2, 4)}`;
-      return { barcode: gtin, batch, exp };
+      const s = String(raw || '').trim();
+      const gtinMatch = s.match(/\(01\)(\d{13,14})/) || s.match(/^01(\d{14})/);
+      const expMatch = s.match(/\(17\)(\d{6})/);
+      const batchMatch = s.match(/\(10\)([^\(\s]+)/);
+      let barcode = gtinMatch ? gtinMatch[1].replace(/^0/, '') : s;
+      let exp = '';
+      if (expMatch) exp = `20${expMatch[1].slice(0, 2)}-${expMatch[1].slice(2, 4)}`;
+      return { barcode, batch: batchMatch ? batchMatch[1] : '', exp };
     }
 
-    async function openScanner(ctx) {
+    async function openScanner(ctx = 'pos') {
       scannerContext = ctx;
       torchOn = false;
-      document.getElementById('scanner-modal').classList.remove('hidden');
-      document.getElementById('scanner-status').textContent = 'Starting rear camera...';
       document.getElementById('manual-barcode-input').value = '';
+      document.getElementById('scanner-modal').classList.remove('hidden');
+      const st = document.getElementById('scanner-status');
       if (typeof Html5Qrcode === 'undefined') {
-        document.getElementById('scanner-status').textContent = 'Scanner lib offline — use Test Scan or Manual';
+        st.textContent = 'Camera library offline — use Manual or Test Chips';
         return;
       }
+      st.textContent = 'Starting rear camera...';
       try {
         html5Qr = new Html5Qrcode('qr-reader');
-        await html5Qr.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 140 } }, onScanSuccess, () => {});
-        document.getElementById('scanner-status').textContent = 'Point camera at barcode or GS1 QR...';
+        await html5Qr.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 240, height: 140 } },
+          decodedText => onScanSuccess(decodedText),
+          () => {}
+        );
+        st.textContent = 'Ready — point at barcode or GS1 QR';
       } catch {
-        document.getElementById('scanner-status').textContent = 'Camera unavailable — use Photo / Test Scan';
+        st.textContent = 'Camera unavailable — use Photo, Manual, or Test Chips';
       }
     }
 
@@ -2114,10 +2388,13 @@
       document.getElementById('daily-bills-list').innerHTML = sales.length ? sales.map(s => {
         const tm = new Date(s.dateISO).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
         const bp = saleProfit(s);
+        const discBadge = s.discountAmount > 0
+          ? `<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-bold">${s.discountType === 'amount' ? `Flat -${fmtINR(s.discountAmount)}` : `${s.discountValue}% (-${fmtINR(s.discountAmount)})`}</span>`
+          : '';
         return `<div class="bg-white rounded-2xl border border-slate-200 p-3 flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
             <div class="font-mono font-extrabold text-slate-900">${esc(s.invoiceNo)} <span class="font-sans font-normal text-slate-400">• ${tm}</span></div>
-            <div class="text-slate-600 truncate">${esc(s.patientName)} <span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold">${esc(s.paymentMode)}</span></div>
+            <div class="text-slate-600 truncate flex items-center gap-1 flex-wrap">${esc(s.patientName)} <span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold">${esc(s.paymentMode)}</span> ${discBadge}</div>
             ${isOwnerMode ? `<div class="text-[11px] font-mono font-bold text-amber-700 mt-0.5">Profit: ${fmtINR(bp)}</div>` : ''}
           </div>
           <div class="text-right shrink-0 space-y-1">
@@ -2194,7 +2471,7 @@
         html.push(`<div class="bg-white rounded-2xl border border-slate-200 p-3 space-y-1.5 text-xs">
           <div class="flex justify-between items-start gap-2">
             <div><strong class="text-sm text-slate-900">${esc(m.name)}</strong> <span class="text-slate-400">(${m.gst}% GST)</span><div class="text-[11px] text-slate-500">${esc(m.salt)} • Rack ${esc(m.rack || '-')}</div></div>
-            <div class="flex items-center gap-1"><button onclick="togglePinMed('${m.id}')" title="Pin to Fast-Movers" class="px-1.5 py-0.5 rounded ${m.pinned ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-400'} font-bold">★</button><span class="px-2 py-0.5 rounded font-extrabold ${isOut ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}">${fmtStock(tot, m.unitsPerStrip)}</span><button onclick="requireOwner(()=>openMedModal('${m.id}'))" class="px-2 py-0.5 rounded bg-slate-100 font-bold">Edit</button></div>
+            <div class="flex items-center gap-1"><span class="px-2 py-0.5 rounded font-extrabold ${isOut ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}">${fmtStock(tot, m.unitsPerStrip)}</span><button onclick="requireOwner(()=>openMedModal('${m.id}'))" class="px-2 py-0.5 rounded bg-slate-100 font-bold">Edit</button></div>
           </div>
           ${(m.batches || []).map(b => `<div class="flex justify-between font-mono text-[11px] bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg"><span>B:${esc(b.batchNo)} E:${b.expiry}</span><span>${isOwnerMode ? `PTR ₹${b.ptr} | ` : ''}MRP ₹${b.mrp} • <strong>${fmtStock(b.unitStock, m.unitsPerStrip)}</strong></span></div>`).join('')}
         </div>`);
@@ -2641,18 +2918,27 @@
       activeInvoice = inv;
       document.getElementById('inv-sheet-title').textContent = `Bill ${inv.invoiceNo}`;
       document.getElementById('inv-wa-phone').value = cleanPhone(inv.patientPhone);
-      document.getElementById('inv-preview-card').innerHTML = `<div class="font-bold text-sm">${esc(appState.storeSettings.storeName)}</div><div class="text-slate-500">${esc(inv.patientName)} • ${new Date(inv.dateISO).toLocaleString('en-IN')}</div><div class="border-y border-dashed border-slate-300 py-1.5 space-y-1">${inv.lines.map(l => `<div class="flex justify-between"><span>${esc(l.medName)} x${l.qty}</span><strong>${fmtINR(l.lineNet)}</strong></div>`).join('')}</div><div class="flex justify-between font-extrabold text-emerald-700 text-sm"><span>TOTAL (${inv.paymentMode})</span><span>${fmtINR(inv.grandTotal)}</span></div>`;
+      const discLabel = inv.discountAmount > 0
+        ? `<div class="flex justify-between text-rose-600"><span>${inv.discountType === 'amount' ? 'Discount (Flat ₹)' : `Discount (${inv.discountValue}%)`}</span><span>-${fmtINR(inv.discountAmount)}</span></div>`
+        : '';
+      document.getElementById('inv-preview-card').innerHTML = `<div class="font-bold text-sm">${esc(appState.storeSettings.storeName)}</div><div class="text-slate-500">${esc(inv.patientName)} • ${new Date(inv.dateISO).toLocaleString('en-IN')}</div><div class="border-y border-dashed border-slate-300 py-1.5 space-y-1">${inv.lines.map(l => `<div class="flex justify-between"><span>${esc(l.medName)} x${l.qty}</span><strong>${fmtINR(l.lineNet)}</strong></div>`).join('')}</div>${discLabel}<div class="flex justify-between font-extrabold text-emerald-700 text-sm"><span>TOTAL (${inv.paymentMode})</span><span>${fmtINR(inv.grandTotal)}</span></div>`;
       document.getElementById('invoice-sheet').classList.remove('hidden');
     }
     function shareInvoiceWhatsApp() {
       const ph = cleanPhone(document.getElementById('inv-wa-phone').value), s = appState.storeSettings, inv = activeInvoice;
       const items = inv.lines.map((l, i) => `${i + 1}. ${l.medName} [B:${l.batchNo}] x${l.qty} = ${fmtINR(l.lineNet)}`).join('\n');
-      const txt = `*${s.storeName}*\n${s.address}\nGSTIN: ${s.gstin}\nBill: ${inv.invoiceNo} | Patient: ${inv.patientName}\n---\n${items}\n---\n*TOTAL: ${fmtINR(inv.grandTotal)}* (${inv.paymentMode})${s.upiId ? `\nPay via UPI: ${s.upiId}` : ''}`;
+      const discLine = inv.discountAmount > 0
+        ? `\n${inv.discountType === 'amount' ? 'Discount (Flat ₹)' : `Discount (${inv.discountValue}%)`}: -${fmtINR(inv.discountAmount)}`
+        : '';
+      const txt = `*${s.storeName}*\n${s.address}\nGSTIN: ${s.gstin}\nBill: ${inv.invoiceNo} | Patient: ${inv.patientName}\n---\n${items}\n---${discLine}\n*TOTAL: ${fmtINR(inv.grandTotal)}* (${inv.paymentMode})${s.upiId ? `\nPay via UPI: ${s.upiId}` : ''}`;
       window.open(ph.length === 10 ? `https://wa.me/91${ph}?text=${encodeURIComponent(txt)}` : `https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
     }
     function printActiveInvoice() {
       const s = appState.storeSettings, inv = activeInvoice;
-      document.getElementById('print-area').innerHTML = `<div class="${s.printSize === '80mm' ? 'w-[80mm] font-mono text-[11px]' : 'w-full font-sans text-xs'} border border-black p-3"><div class="text-center border-b border-dashed border-black pb-2"><strong>${esc(s.storeName)}</strong><br/>${esc(s.address)}<br/>GSTIN: ${esc(s.gstin)} | DL: ${esc(s.dlNumbers)}</div><div class="py-1.5 border-b border-dashed border-black">Bill: ${esc(inv.invoiceNo)} | ${new Date(inv.dateISO).toLocaleString('en-IN')}<br/>Patient: ${esc(inv.patientName)} | Dr: ${esc(inv.doctorName)}</div><div class="py-1.5 border-b border-dashed border-black">${inv.lines.map(l => `<div style="display:flex;justify-content:space-between"><span>${esc(l.medName)} [${esc(l.batchNo)}] x${l.qty}</span><strong>${l.lineNet.toFixed(2)}</strong></div>`).join('')}</div><div class="pt-1.5 text-right"><strong>GRAND TOTAL: ${fmtINR(inv.grandTotal)} (${esc(inv.paymentMode)})</strong></div></div>`;
+      const discRow = inv.discountAmount > 0
+        ? `<div style="display:flex;justify-content:space-between"><span>${inv.discountType === 'amount' ? 'Discount (Flat ₹)' : `Discount (${inv.discountValue}%)`}</span><span>-${fmtINR(inv.discountAmount)}</span></div>`
+        : '';
+      document.getElementById('print-area').innerHTML = `<div class="${s.printSize === '80mm' ? 'w-[80mm] font-mono text-[11px]' : 'w-full font-sans text-xs'} border border-black p-3"><div class="text-center border-b border-dashed border-black pb-2"><strong>${esc(s.storeName)}</strong><br/>${esc(s.address)}<br/>GSTIN: ${esc(s.gstin)} | DL: ${esc(s.dlNumbers)}</div><div class="py-1.5 border-b border-dashed border-black">Bill: ${esc(inv.invoiceNo)} | ${new Date(inv.dateISO).toLocaleString('en-IN')}<br/>Patient: ${esc(inv.patientName)} | Dr: ${esc(inv.doctorName)}</div><div class="py-1.5 border-b border-dashed border-black">${inv.lines.map(l => `<div style="display:flex;justify-content:space-between"><span>${esc(l.medName)} [${esc(l.batchNo)}] x${l.qty}</span><strong>${l.lineNet.toFixed(2)}</strong></div>`).join('')}</div><div class="pt-1.5 text-right">${discRow}<strong>GRAND TOTAL: ${fmtINR(inv.grandTotal)} (${esc(inv.paymentMode)})</strong></div></div>`;
       window.print();
     }
 
@@ -2670,10 +2956,12 @@
       document.getElementById('set-pin').value = s.ownerPin || '1234';
       document.getElementById('set-lock-launch').checked = !!s.lockOnLaunch;
       document.getElementById('set-roundoff').checked = !!s.autoRoundOff;
+      refreshSettingsLogoPreview();
     }
     async function saveStoreSettings(e) {
       e.preventDefault();
       appState.storeSettings = {
+        ...appState.storeSettings,
         storeName: document.getElementById('set-name').value.trim(),
         address: document.getElementById('set-address').value.trim(),
         phone: document.getElementById('set-phone').value.trim(),
