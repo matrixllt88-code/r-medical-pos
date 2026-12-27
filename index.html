@@ -302,20 +302,105 @@
       <!-- TAB 3: BUY (PURCHASE ENTRY — OWNER ONLY)                          -->
       <!-- ================================================================= -->
       <section id="tab-purchase" class="tab-view hidden p-3 space-y-4">
+        <!-- FEATURE A: BUILT-IN WHOLESALER INVOICE PHOTO SCANNER -->
+        <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-4 shadow-md space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold tracking-tight flex items-center gap-1.5"><span>📸</span><span>Scan Wholesaler Invoice Photo</span></h2>
+              <p class="text-[11px] text-slate-300 mt-0.5">Snap or upload paper bill to auto-extract all items</p>
+            </div>
+            <button id="buy-apikey-badge" type="button" onclick="openApiKeyModal()" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950 whitespace-nowrap shrink-0">Setup Free API Key</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="h-11 rounded-xl bg-emerald-600 active:scale-95 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer shadow">
+              <span>📷</span><span>Take Photo</span>
+              <input type="file" accept="image/*" capture="environment" onchange="handleInvoicePhoto(event)" class="hidden" />
+            </label>
+            <label class="h-11 rounded-xl bg-white/10 border border-white/20 active:scale-95 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
+              <span>🖼️</span><span>Upload Bill Photo</span>
+              <input type="file" accept="image/*" onchange="handleInvoicePhoto(event)" class="hidden" />
+            </label>
+          </div>
+          <!-- Scanning Progress State -->
+          <div id="inv-scan-progress" class="hidden bg-black/40 border border-emerald-500/40 rounded-xl p-3 flex items-center gap-3">
+            <img id="inv-scan-thumb" alt="Invoice preview" class="w-12 h-12 rounded-lg object-cover border border-white/20 shrink-0" />
+            <div class="flex-1 min-w-0">
+              <div id="inv-scan-status-txt" class="text-xs font-extrabold text-emerald-300 animate-pulse">Reading wholesaler bill items...</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">Enriching with Indian Med Auto-Fill DB</div>
+            </div>
+          </div>
+          <!-- Error Banner -->
+          <div id="inv-scan-error" class="hidden bg-rose-950/90 border border-rose-500/50 rounded-xl p-2.5 text-[11px] text-rose-100 flex items-center justify-between gap-2">
+            <span id="inv-scan-error-txt"></span>
+            <button type="button" onclick="document.getElementById('inv-scan-error').classList.add('hidden')" class="font-bold text-rose-300 px-1">&times;</button>
+          </div>
+        </div>
+
+        <!-- REVIEW SCANNED INVOICE CARD -->
+        <div id="inv-review-card" class="hidden bg-white rounded-2xl border-2 border-emerald-500 p-4 shadow-md space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Review Scanned Invoice</h3>
+              <p class="text-[11px] text-emerald-700 font-semibold">Verify items below &amp; tap Save All</p>
+            </div>
+            <button type="button" onclick="cancelScannedInvoice()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">Discard</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="rev-dist" placeholder="Distributor Name *" class="h-10 px-2.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+            <input type="text" id="rev-inv-no" placeholder="Invoice No *" class="h-10 px-2.5 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="date" id="rev-date" class="h-10 px-2.5 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+            <select id="rev-terms" class="h-10 px-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl outline-none">
+              <option value="credit30">Credit 30 Days</option>
+              <option value="credit15">Credit 15 Days</option>
+              <option value="paid">Paid</option>
+            </select>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+            <span class="font-bold text-emerald-900">Extracted Items: <strong id="rev-item-count">0</strong></span>
+            <span class="font-bold text-emerald-900">Bill Total: <strong id="rev-bill-total" class="font-mono">₹0.00</strong></span>
+          </div>
+          <div id="rev-items-list" class="space-y-2.5 max-h-[52vh] overflow-y-auto pr-0.5"></div>
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button" onclick="addEmptyScannedRow()" class="h-11 px-3 rounded-xl bg-slate-100 border border-slate-300 text-slate-800 text-xs font-extrabold shrink-0">+ Row</button>
+            <button id="rev-save-all-btn" type="button" onclick="saveAllScannedItems()" class="flex-1 h-11 rounded-xl bg-emerald-600 active:scale-[0.99] text-white font-extrabold text-sm shadow">✅ Save All (0) Items to Stock</button>
+          </div>
+        </div>
+
+        <!-- FEATURE B: MANUAL PURCHASE ENTRY WITH INDIAN MEDICINE AUTO-FILL -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
           <div class="flex items-center justify-between mb-3">
             <div>
-              <h2 class="text-base font-extrabold text-slate-900">Purchase Entry (Stock In)</h2>
-              <p class="text-[11px] text-slate-500">Paid + Free Bonus Strips • Auto Distributor Ledger</p>
+              <h2 class="text-base font-extrabold text-slate-900">Manual Purchase Entry</h2>
+              <p class="text-[11px] text-slate-500">Type 2 letters for Indian Med Auto-Fill • Paid + Free</p>
             </div>
             <button type="button" onclick="openScanner('purchase')" class="h-9 px-3 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Scan Strip</button>
           </div>
 
           <form id="purchase-form" onsubmit="handlePurchaseSubmit(event)" class="space-y-3">
-            <div>
-              <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Medicine *</label>
-              <select id="pur-med-id" required onchange="prefillPurchaseFields()" class="w-full h-11 px-3 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl outline-none"></select>
+            <!-- Medicine Name with Auto-Fill -->
+            <div class="relative">
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[10px] font-bold uppercase text-slate-600">Medicine Name (Auto-Fill) *</label>
+                <span id="pur-autofill-badge" class="hidden px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">⚡ Auto-Filled</span>
+              </div>
+              <input type="text" id="pur-med-name" required autocomplete="off" placeholder="Type Dolo, Pan-D, Telma, Clavam..." oninput="showMedAutocomplete('pur')" onfocus="showMedAutocomplete('pur')" class="w-full h-11 px-3 text-sm font-bold bg-slate-50 border border-slate-300 focus:border-emerald-600 rounded-xl outline-none" />
+              <input type="hidden" id="pur-med-id" />
+              <div id="pur-ac-list" class="hidden absolute left-0 right-0 top-[68px] z-40 bg-white border border-slate-300 rounded-xl shadow-2xl max-h-56 overflow-y-auto divide-y divide-slate-100"></div>
             </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Salt / Composition</label>
+                <input type="text" id="pur-salt" placeholder="Auto-filled or type salt" class="w-full h-10 px-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Pack (u/str)</label>
+                <input type="number" id="pur-ups" min="1" value="10" oninput="updatePurchasePreview()" class="w-full h-10 px-2.5 text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+              </div>
+            </div>
+
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Distributor *</label>
@@ -358,6 +443,20 @@
                   <option value="0">0%</option>
                   <option value="18">18%</option>
                 </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Schedule</label>
+                <select id="pur-sch" class="w-full h-10 px-2.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl outline-none">
+                  <option value="General">OTC / General</option>
+                  <option value="H">Schedule H</option>
+                  <option value="H1">Schedule H1</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Rack Location</label>
+                <input type="text" id="pur-rack" placeholder="e.g. A-1" class="w-full h-10 px-2.5 text-xs font-mono uppercase bg-slate-50 border border-slate-300 rounded-xl outline-none" />
               </div>
             </div>
             <div class="grid grid-cols-2 gap-2">
@@ -648,6 +747,23 @@
                 </label>
                 <button type="button" onclick="resetOpeningLogo()" class="h-8 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-bold">Reset to Default</button>
               </div>
+            </div>
+          </div>
+
+          <!-- AI Invoice Scanner Settings (Gemini API Key) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">AI Invoice Scanner (Gemini API)</h3>
+              <span id="set-apikey-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Not Set</span>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">Get a free API key at <strong class="text-slate-800">aistudio.google.com/apikey</strong> and paste it below. Stored strictly on your phone.</p>
+            <div class="flex items-center gap-1.5">
+              <input type="password" id="set-gemini-key" placeholder="AIzaSy..." class="flex-1 h-10 px-3 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+              <button type="button" onclick="toggleApiKeyVis('set-gemini-key')" class="h-10 px-2.5 rounded-xl bg-slate-100 border border-slate-300 text-xs font-bold text-slate-700">Show</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="saveSettingsApiKey()" class="h-10 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Save Key</button>
+              <button type="button" onclick="testGeminiApiKey(document.getElementById('set-gemini-key').value)" class="h-10 rounded-xl bg-slate-900 text-white text-xs font-bold">Test Key</button>
             </div>
           </div>
 
@@ -1007,7 +1123,10 @@
       </div>
       <form onsubmit="saveMedicine(event)" class="p-4 overflow-y-auto space-y-2.5">
         <input type="hidden" id="nm-id" />
-        <input type="text" id="nm-name" required placeholder="Brand Name *" class="w-full h-10 px-3 text-sm bg-slate-50 border border-slate-300 rounded-xl" />
+        <div class="relative">
+          <input type="text" id="nm-name" required autocomplete="off" placeholder="Brand Name (Type for Auto-Fill) *" oninput="showMedAutocomplete('nm')" onfocus="showMedAutocomplete('nm')" class="w-full h-10 px-3 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+          <div id="nm-ac-list" class="hidden absolute left-0 right-0 top-[44px] z-50 bg-white border border-slate-300 rounded-xl shadow-2xl max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
+        </div>
         <input type="text" id="nm-salt" required placeholder="Generic Salt *" class="w-full h-10 px-3 text-sm bg-slate-50 border border-slate-300 rounded-xl" />
         <div class="grid grid-cols-3 gap-2">
           <select id="nm-gst" class="h-10 px-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl"><option value="5" selected>5% GST</option><option value="12">12% GST</option><option value="0">0% GST</option><option value="18">18% GST</option></select>
@@ -1119,6 +1238,29 @@
     </div>
   </div>
 
+  <!-- 16. QUICK GEMINI API KEY SETUP MODAL (TOP-LEVEL SIBLING) -->
+  <div id="apikey-modal" class="hidden fixed inset-0 z-[85] bg-slate-950/75 flex items-center justify-center p-4 no-print">
+    <div class="w-full max-w-[360px] bg-white rounded-3xl p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-base text-slate-900">Setup Free AI Bill Scanner</h3>
+        <button type="button" onclick="document.getElementById('apikey-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 font-bold">&times;</button>
+      </div>
+      <ol class="text-[11px] text-slate-600 space-y-1 list-decimal pl-4">
+        <li>Open <strong>aistudio.google.com/apikey</strong> in Chrome.</li>
+        <li>Sign in with Google &amp; tap <strong>Create API key</strong> (Free).</li>
+        <li>Copy and paste the key below (stays private on your phone).</li>
+      </ol>
+      <div class="flex items-center gap-1.5">
+        <input type="password" id="quick-gemini-key" placeholder="Paste AIzaSy... key" class="flex-1 h-10 px-3 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+        <button type="button" onclick="toggleApiKeyVis('quick-gemini-key')" class="h-10 px-2.5 rounded-xl bg-slate-100 border border-slate-300 text-xs font-bold">Show</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="testGeminiApiKey(document.getElementById('quick-gemini-key').value)" class="h-10 rounded-xl bg-slate-900 text-white text-xs font-bold">Test Key</button>
+        <button type="button" onclick="saveQuickApiKey()" class="h-10 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Save &amp; Ready</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Dedicated Print Area -->
   <div id="print-area" class="hidden"></div>
 
@@ -1144,167 +1286,248 @@
       ownerPin: '1234',
       lockOnLaunch: true,
       autoRoundOff: true,
-      customLogoDataUrl: ''
+      customLogoDataUrl: '',
+      geminiApiKey: ''
     };
 
-    function dateStrDaysAgo(n) {
+    // -------------------------------------------------------------------------
+    // CURATED OFFLINE INDIAN MEDICINE AUTO-FILL DICTIONARY (85+ TOP BRANDS)
+    // -------------------------------------------------------------------------
+    const INDIAN_MED_DB = [
+      // Fever & Pain
+      { name: 'Dolo 650', salt: 'Paracetamol 650mg', pack: 15, gst: 5, schedule: 'General', mrp: 33.76, cat: 'Fever/Pain' },
+      { name: 'Calpol 500', salt: 'Paracetamol 500mg', pack: 15, gst: 5, schedule: 'General', mrp: 15.00, cat: 'Fever/Pain' },
+      { name: 'Calpol 650', salt: 'Paracetamol 650mg', pack: 15, gst: 5, schedule: 'General', mrp: 30.90, cat: 'Fever/Pain' },
+      { name: 'P-650', salt: 'Paracetamol 650mg', pack: 10, gst: 5, schedule: 'General', mrp: 20.50, cat: 'Fever/Pain' },
+      { name: 'Crocin Advance', salt: 'Paracetamol 500mg', pack: 20, gst: 5, schedule: 'General', mrp: 20.00, cat: 'Fever/Pain' },
+      { name: 'Combiflam', salt: 'Ibuprofen 400mg + Paracetamol 325mg', pack: 20, gst: 5, schedule: 'General', mrp: 45.00, cat: 'Fever/Pain' },
+      { name: 'Zerodol-SP', salt: 'Aceclofenac 100mg + Paracetamol 325mg + Serratiopeptidase 15mg', pack: 10, gst: 5, schedule: 'H', mrp: 118.00, cat: 'Fever/Pain' },
+      { name: 'Zerodol-P', salt: 'Aceclofenac 100mg + Paracetamol 325mg', pack: 10, gst: 5, schedule: 'H', mrp: 65.00, cat: 'Fever/Pain' },
+      { name: 'Meftal-Spas', salt: 'Mefenamic Acid 250mg + Dicyclomine 10mg', pack: 10, gst: 5, schedule: 'H', mrp: 52.00, cat: 'Fever/Pain' },
+      { name: 'Saridon', salt: 'Paracetamol 250mg + Propyphenazone 150mg + Caffeine 50mg', pack: 10, gst: 12, schedule: 'General', mrp: 44.00, cat: 'Fever/Pain' },
+      { name: 'Ultracet', salt: 'Tramadol 37.5mg + Paracetamol 325mg', pack: 15, gst: 5, schedule: 'H1', mrp: 235.00, cat: 'Fever/Pain' },
+      { name: 'Flexon', salt: 'Ibuprofen 400mg + Paracetamol 325mg', pack: 15, gst: 5, schedule: 'General', mrp: 29.00, cat: 'Fever/Pain' },
+      { name: 'Nicip Plus', salt: 'Nimesulide 100mg + Paracetamol 325mg', pack: 10, gst: 5, schedule: 'H', mrp: 58.00, cat: 'Fever/Pain' },
+      { name: 'Aceclo Plus', salt: 'Aceclofenac 100mg + Paracetamol 325mg', pack: 10, gst: 5, schedule: 'H', mrp: 72.00, cat: 'Fever/Pain' },
+      { name: 'Voveran SR 100', salt: 'Diclofenac Sodium 100mg SR', pack: 15, gst: 5, schedule: 'H', mrp: 152.00, cat: 'Fever/Pain' },
+      // Gastro
+      { name: 'Pan-D', salt: 'Pantoprazole 40mg + Domperidone 30mg SR', pack: 15, gst: 5, schedule: 'H', mrp: 199.00, cat: 'Gastro' },
+      { name: 'Pan 40', salt: 'Pantoprazole 40mg', pack: 15, gst: 5, schedule: 'H', mrp: 155.00, cat: 'Gastro' },
+      { name: 'Pantocid DSR', salt: 'Pantoprazole 40mg + Domperidone 30mg', pack: 15, gst: 5, schedule: 'H', mrp: 205.00, cat: 'Gastro' },
+      { name: 'Omez', salt: 'Omeprazole 20mg', pack: 20, gst: 5, schedule: 'H', mrp: 62.00, cat: 'Gastro' },
+      { name: 'Omez-D', salt: 'Omeprazole 20mg + Domperidone 10mg', pack: 15, gst: 5, schedule: 'H', mrp: 185.00, cat: 'Gastro' },
+      { name: 'Rantac 150', salt: 'Ranitidine 150mg', pack: 30, gst: 5, schedule: 'H', mrp: 42.00, cat: 'Gastro' },
+      { name: 'Aciloc 150', salt: 'Ranitidine 150mg', pack: 30, gst: 5, schedule: 'H', mrp: 40.00, cat: 'Gastro' },
+      { name: 'Rabekind-DSR', salt: 'Rabeprazole 20mg + Domperidone 30mg', pack: 10, gst: 5, schedule: 'H', mrp: 112.00, cat: 'Gastro' },
+      { name: 'Sompraz-D 40', salt: 'Esomeprazole 40mg + Domperidone 30mg', pack: 15, gst: 5, schedule: 'H', mrp: 230.00, cat: 'Gastro' },
+      { name: 'Digene Tablet', salt: 'Magnesium Hydroxide + Simethicone + Aluminium Hydroxide', pack: 15, gst: 12, schedule: 'General', mrp: 24.00, cat: 'Gastro' },
+      { name: 'Gelusil MPS', salt: 'Aluminium Hydroxide + Magnesium + Simethicone', pack: 15, gst: 12, schedule: 'General', mrp: 25.00, cat: 'Gastro' },
+      { name: 'Duphalac Syrup', salt: 'Lactulose 10g/15ml', pack: 1, gst: 5, schedule: 'General', mrp: 185.00, cat: 'Gastro' },
+      { name: 'Econorm Sachet', salt: 'Saccharomyces boulardii 250mg', pack: 1, gst: 12, schedule: 'General', mrp: 58.00, cat: 'Gastro' },
+      { name: 'Ondem-MD 4', salt: 'Ondansetron 4mg', pack: 10, gst: 5, schedule: 'H', mrp: 54.00, cat: 'Gastro' },
+      // Antibiotics
+      { name: 'Augmentin 625 Duo', salt: 'Amoxycillin 500mg + Clavulanic Acid 125mg', pack: 10, gst: 5, schedule: 'H1', mrp: 223.00, cat: 'Antibiotic' },
+      { name: 'Clavam 625', salt: 'Amoxycillin 500mg + Clavulanic Acid 125mg', pack: 10, gst: 5, schedule: 'H1', mrp: 202.00, cat: 'Antibiotic' },
+      { name: 'Moxikind-CV 625', salt: 'Amoxycillin 500mg + Clavulanic Acid 125mg', pack: 10, gst: 5, schedule: 'H1', mrp: 185.00, cat: 'Antibiotic' },
+      { name: 'Azithral 500', salt: 'Azithromycin 500mg', pack: 5, gst: 5, schedule: 'H1', mrp: 132.00, cat: 'Antibiotic' },
+      { name: 'Azee 500', salt: 'Azithromycin 500mg', pack: 5, gst: 5, schedule: 'H1', mrp: 120.00, cat: 'Antibiotic' },
+      { name: 'Taxim-O 200', salt: 'Cefixime 200mg', pack: 10, gst: 5, schedule: 'H1', mrp: 112.00, cat: 'Antibiotic' },
+      { name: 'Monocef-O 200', salt: 'Cefpodoxime Proxetil 200mg', pack: 10, gst: 5, schedule: 'H1', mrp: 165.00, cat: 'Antibiotic' },
+      { name: 'Gudcef 200', salt: 'Cefpodoxime Proxetil 200mg', pack: 10, gst: 5, schedule: 'H1', mrp: 158.00, cat: 'Antibiotic' },
+      { name: 'Norflox-TZ', salt: 'Norfloxacin 400mg + Tinidazole 600mg', pack: 10, gst: 5, schedule: 'H', mrp: 98.00, cat: 'Antibiotic' },
+      { name: 'O2 Tablet', salt: 'Ofloxacin 200mg + Ornidazole 500mg', pack: 10, gst: 5, schedule: 'H', mrp: 156.00, cat: 'Antibiotic' },
+      { name: 'Metrogyl 400', salt: 'Metronidazole 400mg', pack: 15, gst: 5, schedule: 'H', mrp: 24.00, cat: 'Antibiotic' },
+      { name: 'Ciplox 500', salt: 'Ciprofloxacin 500mg', pack: 10, gst: 5, schedule: 'H', mrp: 48.00, cat: 'Antibiotic' },
+      { name: 'Doxy-1 L-DR Forte', salt: 'Doxycycline 100mg + Lactic Acid Bacillus', pack: 10, gst: 5, schedule: 'H', mrp: 92.00, cat: 'Antibiotic' },
+      { name: 'Almox 500', salt: 'Amoxycillin 500mg', pack: 10, gst: 5, schedule: 'H', mrp: 78.00, cat: 'Antibiotic' },
+      { name: 'Mahacef 200', salt: 'Cefixime 200mg', pack: 10, gst: 5, schedule: 'H1', mrp: 108.00, cat: 'Antibiotic' },
+      // Cold, Allergy & Respiratory
+      { name: 'Montair LC', salt: 'Montelukast 10mg + Levocetirizine 5mg', pack: 10, gst: 5, schedule: 'H', mrp: 214.00, cat: 'Resp/Allergy' },
+      { name: 'Montek LC', salt: 'Montelukast 10mg + Levocetirizine 5mg', pack: 10, gst: 5, schedule: 'H', mrp: 205.00, cat: 'Resp/Allergy' },
+      { name: 'Allegra 120', salt: 'Fexofenadine 120mg', pack: 10, gst: 5, schedule: 'H', mrp: 218.00, cat: 'Resp/Allergy' },
+      { name: 'Allegra 180', salt: 'Fexofenadine 180mg', pack: 10, gst: 5, schedule: 'H', mrp: 255.00, cat: 'Resp/Allergy' },
+      { name: 'Allegra-M', salt: 'Fexofenadine 120mg + Montelukast 10mg', pack: 10, gst: 5, schedule: 'H', mrp: 240.00, cat: 'Resp/Allergy' },
+      { name: 'Okacet', salt: 'Cetirizine 10mg', pack: 10, gst: 5, schedule: 'General', mrp: 22.00, cat: 'Resp/Allergy' },
+      { name: 'Cetzine', salt: 'Cetirizine 10mg', pack: 10, gst: 5, schedule: 'General', mrp: 20.00, cat: 'Resp/Allergy' },
+      { name: 'Sinarest New', salt: 'Paracetamol + Phenylephrine + Chlorpheniramine', pack: 10, gst: 5, schedule: 'General', mrp: 68.00, cat: 'Resp/Allergy' },
+      { name: 'Cheston Cold', salt: 'Cetirizine + Phenylephrine + Paracetamol', pack: 10, gst: 5, schedule: 'General', mrp: 45.00, cat: 'Resp/Allergy' },
+      { name: 'Wikoryl', salt: 'Paracetamol + Phenylephrine + Chlorpheniramine', pack: 10, gst: 5, schedule: 'General', mrp: 58.00, cat: 'Resp/Allergy' },
+      { name: 'Ascoril LS Syrup', salt: 'Levosalbutamol + Ambroxol + Guaiphenesin', pack: 1, gst: 5, schedule: 'H', mrp: 128.00, cat: 'Resp/Allergy' },
+      { name: 'Ascoril D Plus', salt: 'Dextromethorphan + Phenylephrine + Chlorpheniramine', pack: 1, gst: 5, schedule: 'H', mrp: 125.00, cat: 'Resp/Allergy' },
+      { name: 'Benadryl Cough Formula', salt: 'Diphenhydramine + Ammonium Chloride', pack: 1, gst: 5, schedule: 'General', mrp: 135.00, cat: 'Resp/Allergy' },
+      { name: 'Grilinctus Syrup', salt: 'Dextromethorphan + Chlorpheniramine + Guaiphenesin', pack: 1, gst: 5, schedule: 'H', mrp: 122.00, cat: 'Resp/Allergy' },
+      { name: 'Asthalin Inhaler', salt: 'Salbutamol 100mcg', pack: 1, gst: 5, schedule: 'H', mrp: 165.00, cat: 'Resp/Allergy' },
+      { name: 'Deriphyllin Retard 150', salt: 'Etofylline + Theophylline 150mg', pack: 30, gst: 5, schedule: 'H', mrp: 54.00, cat: 'Resp/Allergy' },
+      { name: 'Budecort 0.5 Respules', salt: 'Budesonide 0.5mg', pack: 5, gst: 5, schedule: 'H', mrp: 138.00, cat: 'Resp/Allergy' },
+      // BP, Diabetes, Heart & Thyroid
+      { name: 'Telma 40', salt: 'Telmisartan 40mg', pack: 15, gst: 5, schedule: 'H', mrp: 245.00, cat: 'Cardiac/BP' },
+      { name: 'Telma-H', salt: 'Telmisartan 40mg + Hydrochlorothiazide 12.5mg', pack: 15, gst: 5, schedule: 'H', mrp: 278.00, cat: 'Cardiac/BP' },
+      { name: 'Telma-AM', salt: 'Telmisartan 40mg + Amlodipine 5mg', pack: 15, gst: 5, schedule: 'H', mrp: 295.00, cat: 'Cardiac/BP' },
+      { name: 'Telmikind 40', salt: 'Telmisartan 40mg', pack: 10, gst: 5, schedule: 'H', mrp: 45.00, cat: 'Cardiac/BP' },
+      { name: 'Amlokind-AT', salt: 'Amlodipine 5mg + Atenolol 50mg', pack: 15, gst: 5, schedule: 'H', mrp: 58.00, cat: 'Cardiac/BP' },
+      { name: 'Amlong 5', salt: 'Amlodipine 5mg', pack: 15, gst: 5, schedule: 'H', mrp: 42.00, cat: 'Cardiac/BP' },
+      { name: 'Stamlo 5', salt: 'Amlodipine 5mg', pack: 15, gst: 5, schedule: 'H', mrp: 48.00, cat: 'Cardiac/BP' },
+      { name: 'Metpure-XL 50', salt: 'Metoprolol Succinate 50mg', pack: 20, gst: 5, schedule: 'H', mrp: 145.00, cat: 'Cardiac/BP' },
+      { name: 'Glycomet-GP 1', salt: 'Glimepiride 1mg + Metformin 500mg SR', pack: 15, gst: 5, schedule: 'H', mrp: 158.00, cat: 'Diabetes' },
+      { name: 'Glycomet-GP 2', salt: 'Glimepiride 2mg + Metformin 500mg SR', pack: 15, gst: 5, schedule: 'H', mrp: 198.00, cat: 'Diabetes' },
+      { name: 'Glycomet 500 SR', salt: 'Metformin 500mg SR', pack: 20, gst: 5, schedule: 'H', mrp: 48.00, cat: 'Diabetes' },
+      { name: 'Janumet 50/500', salt: 'Sitagliptin 50mg + Metformin 500mg', pack: 15, gst: 5, schedule: 'H', mrp: 310.00, cat: 'Diabetes' },
+      { name: 'Galvus Met 50/500', salt: 'Vildagliptin 50mg + Metformin 500mg', pack: 15, gst: 5, schedule: 'H', mrp: 335.00, cat: 'Diabetes' },
+      { name: 'Thyronorm 25', salt: 'Levothyroxine 25mcg', pack: 120, gst: 5, schedule: 'H', mrp: 165.00, cat: 'Thyroid' },
+      { name: 'Thyronorm 50', salt: 'Levothyroxine 50mcg', pack: 120, gst: 5, schedule: 'H', mrp: 155.00, cat: 'Thyroid' },
+      { name: 'Thyronorm 75', salt: 'Levothyroxine 75mcg', pack: 120, gst: 5, schedule: 'H', mrp: 185.00, cat: 'Thyroid' },
+      { name: 'Thyronorm 100', salt: 'Levothyroxine 100mcg', pack: 120, gst: 5, schedule: 'H', mrp: 195.00, cat: 'Thyroid' },
+      { name: 'Ecosprin 75', salt: 'Aspirin 75mg', pack: 14, gst: 5, schedule: 'General', mrp: 5.50, cat: 'Cardiac/BP' },
+      { name: 'Ecosprin-AV 75', salt: 'Aspirin 75mg + Atorvastatin 10mg', pack: 15, gst: 5, schedule: 'H', mrp: 62.00, cat: 'Cardiac/BP' },
+      { name: 'Atorva 10', salt: 'Atorvastatin 10mg', pack: 15, gst: 5, schedule: 'H', mrp: 105.00, cat: 'Cardiac/BP' },
+      { name: 'Atorva 20', salt: 'Atorvastatin 20mg', pack: 15, gst: 5, schedule: 'H', mrp: 215.00, cat: 'Cardiac/BP' },
+      { name: 'Rosuvas 10', salt: 'Rosuvastatin 10mg', pack: 15, gst: 5, schedule: 'H', mrp: 245.00, cat: 'Cardiac/BP' },
+      { name: 'Clopilet 75', salt: 'Clopidogrel 75mg', pack: 15, gst: 5, schedule: 'H', mrp: 112.00, cat: 'Cardiac/BP' },
+      // Vitamins, Topicals & Misc
+      { name: 'Shelcal 500', salt: 'Calcium 500mg + Vitamin D3 250 IU', pack: 15, gst: 5, schedule: 'General', mrp: 144.00, cat: 'Vitamin' },
+      { name: 'Shelcal XT', salt: 'Calcium + Vitamin D3 + Methylcobalamin + L-Methylfolate', pack: 15, gst: 12, schedule: 'General', mrp: 398.00, cat: 'Vitamin' },
+      { name: 'Limcee 500', salt: 'Vitamin C (Ascorbic Acid) 500mg', pack: 15, gst: 12, schedule: 'General', mrp: 24.50, cat: 'Vitamin' },
+      { name: 'Neurobion Forte', salt: 'Vitamin B-Complex + B12', pack: 30, gst: 12, schedule: 'General', mrp: 42.00, cat: 'Vitamin' },
+      { name: 'Becosules', salt: 'Vitamin B-Complex Forte + Vitamin C', pack: 20, gst: 12, schedule: 'General', mrp: 54.00, cat: 'Vitamin' },
+      { name: 'Becadexamin', salt: 'Multivitamin + Multiminerals', pack: 30, gst: 12, schedule: 'General', mrp: 48.00, cat: 'Vitamin' },
+      { name: 'Zincovit', salt: 'Multivitamin + Multimineral + Grape Seed Extract', pack: 15, gst: 12, schedule: 'General', mrp: 110.00, cat: 'Vitamin' },
+      { name: 'Evion 400', salt: 'Vitamin E (Tocopheryl Acetate) 400mg', pack: 10, gst: 12, schedule: 'General', mrp: 38.00, cat: 'Vitamin' },
+      { name: 'Uprise-D3 60K', salt: 'Cholecalciferol (Vitamin D3) 60000 IU', pack: 8, gst: 12, schedule: 'General', mrp: 245.00, cat: 'Vitamin' },
+      { name: 'Supradyn Daily', salt: 'Multivitamin + Minerals + Trace Elements', pack: 15, gst: 12, schedule: 'General', mrp: 60.00, cat: 'Vitamin' },
+      { name: 'Liv.52 DS', salt: 'Himsra + Kasani Herbal Liver Formula', pack: 60, gst: 12, schedule: 'General', mrp: 195.00, cat: 'Misc' },
+      { name: 'Electral ORS', salt: 'Oral Rehydration Salts (WHO Formula)', pack: 1, gst: 5, schedule: 'General', mrp: 22.00, cat: 'Misc' },
+      { name: 'Betadine Ointment', salt: 'Povidone-Iodine 5% w/w', pack: 1, gst: 12, schedule: 'General', mrp: 130.00, cat: 'Topical' },
+      { name: 'Soframycin Skin Cream', salt: 'Framycetin 1% w/w', pack: 1, gst: 12, schedule: 'H', mrp: 58.00, cat: 'Topical' },
+      { name: 'Volini Gel', salt: 'Diclofenac + Linseed Oil + Methyl Salicylate + Menthol', pack: 1, gst: 12, schedule: 'General', mrp: 145.00, cat: 'Topical' },
+      { name: 'Candid-B Cream', salt: 'Clotrimazole 1% + Beclometasone 0.025%', pack: 1, gst: 12, schedule: 'H', mrp: 155.00, cat: 'Topical' },
+      { name: 'Quadriderm RF Cream', salt: 'Beclometasone + Clotrimazole + Neomycin', pack: 1, gst: 12, schedule: 'H', mrp: 112.00, cat: 'Topical' },
+      { name: 'Ciplox Eye/Ear Drops', salt: 'Ciprofloxacin 0.3% w/v', pack: 1, gst: 5, schedule: 'H', mrp: 19.50, cat: 'Topical' }
+    ];
+
+    let scannedInvoiceItems = [];
+
+    function dateStrDaysAgo(days) {
       const d = new Date();
-      d.setDate(d.getDate() - n);
+      d.setDate(d.getDate() - (Number(days) || 0));
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    function isoDaysAgo(n, hh = 11, mm = 30) {
-      const d = new Date();
-      d.setDate(d.getDate() - n);
-      d.setHours(hh, mm, 0, 0);
-      return d.toISOString();
-    }
-
-    function buildSeedMedicines() {
-      const mkB = (id, no, exp, mrp, ptr, str, ups, dist, daysOld = 20) => ({
-        batchId: id, batchNo: no, expiry: exp, mrp, ptr,
-        effectiveCostPerUnit: Number((ptr / ups).toFixed(4)),
-        unitStock: str * ups, distributor: dist, purchaseDate: dateStrDaysAgo(daysOld)
-      });
-      return [
-        { id: 'm1', name: 'Augmentin 625 Duo', salt: 'Amoxycillin 500mg + Clavulanic Acid 125mg', gst: 5, unitsPerStrip: 10, schedule: 'H1', rack: 'A-1', minStrips: 5, barcode: '8901234560004', batches: [] },
-        { id: 'm2', name: 'Clavam 625', salt: 'Amoxycillin 500mg + Clavulanic Acid 125mg', gst: 5, unitsPerStrip: 10, schedule: 'H1', rack: 'A-1', minStrips: 5, barcode: '8901234560011', batches: [mkB('b2', 'CL804', '2027-11', 202.00, 144.00, 14, 10, 'Barak Valley Pharma')] },
-        { id: 'm3', name: 'Moxikind-CV 625', salt: 'Amoxycillin 500mg + Clavulanic Acid 125mg', gst: 5, unitsPerStrip: 10, schedule: 'H1', rack: 'A-2', minStrips: 5, barcode: '8901234560028', batches: [mkB('b3', 'MX512', '2027-08', 185.00, 128.00, 10, 10, 'Northeast Medico')] },
-        { id: 'm4', name: 'Dolo 650', salt: 'Paracetamol 650mg', gst: 5, unitsPerStrip: 15, schedule: 'General', rack: 'B-1', minStrips: 10, barcode: '8901234560042', batches: [] },
-        { id: 'm5', name: 'Calpol 650', salt: 'Paracetamol 650mg', gst: 5, unitsPerStrip: 15, schedule: 'General', rack: 'B-1', minStrips: 10, barcode: '8901234560035', batches: [mkB('b5', 'CP221', '2028-01', 30.90, 21.00, 22, 15, 'Barak Valley Pharma')] },
-        { id: 'm6', name: 'P-650', salt: 'Paracetamol 650mg', gst: 5, unitsPerStrip: 10, schedule: 'General', rack: 'B-2', minStrips: 10, barcode: '8901234560066', batches: [mkB('b6', 'P6509', '2027-10', 20.50, 13.50, 18, 10, 'Silchar Generic Hub')] },
-        { id: 'm7', name: 'Pan-D', salt: 'Pantoprazole 40mg + Domperidone 30mg', gst: 5, unitsPerStrip: 15, schedule: 'H', rack: 'B-3', minStrips: 6, barcode: '8901234560059', batches: [mkB('b7', 'PD402', '2027-12', 199.00, 142.00, 14, 15, 'Northeast Medico')] },
-        { id: 'm8', name: 'Shelcal 500', salt: 'Calcium 500mg + Vitamin D3 250 IU', gst: 5, unitsPerStrip: 15, schedule: 'General', rack: 'C-1', minStrips: 5, barcode: '8901234560073', batches: [mkB('b8', 'SH501', '2027-11', 144.00, 102.00, 12, 15, 'Barak Valley Pharma')] },
-        { id: 'm9', name: 'Glycomet-GP 1', salt: 'Glimepiride 1mg + Metformin 500mg', gst: 5, unitsPerStrip: 15, schedule: 'H', rack: 'C-2', minStrips: 5, barcode: '8901234560080', batches: [mkB('b9', 'GG109', '2027-08', 158.00, 112.00, 9, 15, 'Northeast Medico')] },
-        { id: 'm10', name: 'Azithral 500', salt: 'Azithromycin 500mg', gst: 5, unitsPerStrip: 5, schedule: 'H1', rack: 'A-3', minStrips: 5, barcode: '8901234560097', batches: [mkB('b10', 'AZ901', '2027-10', 132.00, 94.00, 12, 5, 'Barak Valley Pharma')] },
-        { id: 'm11', name: 'Montair LC', salt: 'Montelukast 10mg + Levocetirizine 5mg', gst: 5, unitsPerStrip: 10, schedule: 'H', rack: 'D-1', minStrips: 4, barcode: '8901234560103', batches: [mkB('b11', 'ML304', '2027-07', 214.00, 152.00, 5, 10, 'Silchar Generic Hub', 75)] },
-        { id: 'm12', name: 'Cosvate-GM Cream', salt: 'Clobetasol + Gentamicin + Miconazole', gst: 5, unitsPerStrip: 1, schedule: 'H', rack: 'E-1', minStrips: 3, barcode: '8901234560110', batches: [mkB('b12', 'CG001', '2025-10', 88.00, 58.00, 4, 1, 'Silchar Generic Hub', 120)] }
-      ];
-    }
-
-    function buildSeedSales() {
-      const mkLine = (medId, medName, batchNo, expiry, qty, unitMode, ups, rate, unitCost, gst, sch) => {
-        const unitsDeducted = unitMode === 'strip' ? qty * ups : qty;
-        const lineNet = Number((rate * qty).toFixed(2));
-        const lineTaxable = Number((lineNet / (1 + gst / 100)).toFixed(2));
-        const gstAmt = lineNet - lineTaxable;
-        return { medId, medName, batchNo, expiry, qty, unitMode, unitsPerStrip: ups, rate, unitCost, unitsDeducted, lineGross: lineNet, lineNet, gstRate: gst, lineTaxable, cgst: gstAmt / 2, sgst: gstAmt / 2, schedule: sch };
-      };
-      const mkSale = (id, invNo, daysAgo, hh, mm, pat, ph, doc, pm, discAmt, lines, discType = 'amount', discVal = discAmt) => {
-        const gross = lines.reduce((s, l) => s + l.lineGross, 0);
-        const net = Math.max(0, gross - discAmt);
-        const grandTotal = Math.round(net);
-        const roundOff = Number((grandTotal - net).toFixed(2));
-        const taxable = lines.reduce((s, l) => s + l.lineTaxable, 0);
-        const cgst = lines.reduce((s, l) => s + l.cgst, 0);
-        return {
-          id, invoiceNo: invNo, dateISO: isoDaysAgo(daysAgo, hh, mm),
-          patientName: pat, patientPhone: ph, doctorName: doc,
-          paymentMode: pm,
-          cashPaid: pm === 'Cash' ? grandTotal : 0,
-          upiPaid: pm === 'UPI' ? grandTotal : 0,
-          khataAdded: pm === 'Khata' ? grandTotal : 0,
-          status: 'Completed', gross, discountType: discType, discountValue: discVal, discountAmount: discAmt, roundOff, taxable, cgst, sgst: cgst, grandTotal, lines
-        };
-      };
-      return [
-        mkSale('s1', 'RMS-2026-1007', 0, 12, 10, 'Suresh Singh', '9862100112', 'Dr. Roy', 'UPI', 0, [
-          mkLine('m2', 'Clavam 625', 'CL804', '2027-11', 2, 'strip', 10, 202, 14.40, 5, 'H1'),
-          mkLine('m7', 'Pan-D', 'PD402', '2027-12', 1, 'strip', 15, 199, 9.47, 5, 'H')
-        ], 'percent', 0),
-        mkSale('s2', 'RMS-2026-1006', 0, 10, 25, 'Meera Devi', '9436011229', 'Dr. Sen', 'Cash', 20, [
-          mkLine('m8', 'Shelcal 500', 'SH501', '2027-11', 2, 'strip', 15, 144, 6.80, 5, 'General'),
-          mkLine('m5', 'Calpol 650', 'CP221', '2028-01', 3, 'strip', 15, 30.90, 1.40, 5, 'General')
-        ], 'amount', 20),
-        mkSale('s3', 'RMS-2026-1005', 1, 18, 40, 'Ramesh Das', '9862112233', 'Dr. Das', 'Khata', 0, [
-          mkLine('m9', 'Glycomet-GP 1', 'GG109', '2027-08', 2, 'strip', 15, 158, 7.47, 5, 'H')
-        ], 'percent', 0),
-        mkSale('s4', 'RMS-2026-1004', 1, 11, 15, 'Walk-in Customer', '', '-', 'Cash', 0, [
-          mkLine('m10', 'Azithral 500', 'AZ901', '2027-10', 2, 'strip', 5, 132, 18.80, 5, 'H1'),
-          mkLine('m5', 'Calpol 650', 'CP221', '2028-01', 2, 'strip', 15, 30.90, 1.40, 5, 'General')
-        ], 'percent', 0),
-        mkSale('s5', 'RMS-2026-1003', 2, 16, 20, 'Anita Sharma', '9436055441', 'Dr. Sen', 'UPI', 27.80, [
-          mkLine('m7', 'Pan-D', 'PD402', '2027-12', 2, 'strip', 15, 199, 9.47, 5, 'H'),
-          mkLine('m9', 'Glycomet-GP 1', 'GG109', '2027-08', 1, 'strip', 15, 158, 7.47, 5, 'H')
-        ], 'percent', 5),
-        mkSale('s6', 'RMS-2026-1002', 3, 14, 5, 'Bikash Roy', '8731099882', 'Dr. Roy', 'Cash', 0, [
-          mkLine('m2', 'Clavam 625', 'CL804', '2027-11', 3, 'strip', 10, 202, 14.40, 5, 'H1')
-        ], 'percent', 0),
-        mkSale('s7', 'RMS-2026-1001', 4, 12, 30, 'Walk-in Customer', '', '-', 'UPI', 10, [
-          mkLine('m8', 'Shelcal 500', 'SH501', '2027-11', 3, 'strip', 15, 144, 6.80, 5, 'General')
-        ], 'amount', 10)
-      ];
-    }
-
     function buildSeedState() {
+      const today = dateStrDaysAgo(0);
+      const yest = dateStrDaysAgo(1);
+      const d2 = dateStrDaysAgo(2);
       return {
         storeSettings: { ...DEFAULT_SETTINGS },
-        medicines: buildSeedMedicines(),
-        sales: buildSeedSales(),
+        medicines: [
+          {
+            id: 'm_aug625', name: 'Augmentin 625 Duo', salt: 'Amoxycillin 500mg + Clavulanic Acid 125mg',
+            gst: 5, unitsPerStrip: 10, schedule: 'H1', rack: 'A-1', minStrips: 5, barcode: '8901234560004',
+            batches: []
+          },
+          {
+            id: 'm_clav625', name: 'Clavam 625', salt: 'Amoxycillin 500mg + Clavulanic Acid 125mg',
+            gst: 5, unitsPerStrip: 10, schedule: 'H1', rack: 'A-1', minStrips: 5, barcode: '8901234560011',
+            batches: [{ batchId: 'b_cl1', batchNo: 'CL2609', expiry: '2027-11', mrp: 201.70, ptr: 145.00, effectiveCostPerUnit: 14.5, unitStock: 130, distributor: 'Barak Pharma', purchaseDate: d2 }]
+          },
+          {
+            id: 'm_moxcv', name: 'Moxikind-CV 625', salt: 'Amoxycillin 500mg + Clavulanic Acid 125mg',
+            gst: 5, unitsPerStrip: 10, schedule: 'H1', rack: 'A-2', minStrips: 5, barcode: '8901234560028',
+            batches: [{ batchId: 'b_mx1', batchNo: 'MK441', expiry: '2027-08', mrp: 185.00, ptr: 132.00, effectiveCostPerUnit: 13.2, unitStock: 94, distributor: 'Barak Pharma', purchaseDate: d2 }]
+          },
+          {
+            id: 'm_dolo650', name: 'Dolo 650', salt: 'Paracetamol 650mg',
+            gst: 5, unitsPerStrip: 15, schedule: 'General', rack: 'B-1', minStrips: 10, barcode: '8901234560042',
+            batches: []
+          },
+          {
+            id: 'm_calpol650', name: 'Calpol 650', salt: 'Paracetamol 650mg',
+            gst: 5, unitsPerStrip: 15, schedule: 'General', rack: 'B-1', minStrips: 10, barcode: '8901234560035',
+            batches: [{ batchId: 'b_cp1', batchNo: 'CP881', expiry: '2028-01', mrp: 30.90, ptr: 21.50, effectiveCostPerUnit: 1.4333, unitStock: 300, distributor: 'Silchar Medicos', purchaseDate: d2 }]
+          },
+          {
+            id: 'm_p650', name: 'P-650', salt: 'Paracetamol 650mg',
+            gst: 5, unitsPerStrip: 10, schedule: 'General', rack: 'B-2', minStrips: 10, barcode: '8901234560066',
+            batches: [{ batchId: 'b_p61', batchNo: 'P6509', expiry: '2027-10', mrp: 20.50, ptr: 14.00, effectiveCostPerUnit: 1.4, unitStock: 180, distributor: 'Silchar Medicos', purchaseDate: d2 }]
+          },
+          {
+            id: 'm_pand', name: 'Pan-D', salt: 'Pantoprazole 40mg + Domperidone 30mg',
+            gst: 5, unitsPerStrip: 15, schedule: 'H', rack: 'B-3', minStrips: 5, barcode: '8901234560059',
+            batches: [{ batchId: 'b_pd1', batchNo: 'PD402', expiry: '2027-12', mrp: 199.00, ptr: 142.00, effectiveCostPerUnit: 9.4667, unitStock: 210, distributor: 'Barak Pharma', purchaseDate: d2 }]
+          },
+          {
+            id: 'm_azith', name: 'Azithral 500', salt: 'Azithromycin 500mg',
+            gst: 5, unitsPerStrip: 5, schedule: 'H1', rack: 'A-3', minStrips: 5, barcode: '8901234560073',
+            batches: [{ batchId: 'b_az1', batchNo: 'AZ512', expiry: '2027-09', mrp: 132.38, ptr: 94.00, effectiveCostPerUnit: 18.8, unitStock: 60, distributor: 'Barak Pharma', purchaseDate: d2 }]
+          },
+          {
+            id: 'm_shelcal', name: 'Shelcal 500', salt: 'Calcium 500mg + Vitamin D3 250 IU',
+            gst: 5, unitsPerStrip: 15, schedule: 'General', rack: 'C-1', minStrips: 5, barcode: '8901234560080',
+            batches: [{ batchId: 'b_sh1', batchNo: 'SH901', expiry: '2027-11', mrp: 131.30, ptr: 95.00, effectiveCostPerUnit: 6.3333, unitStock: 150, distributor: 'Silchar Medicos', purchaseDate: d2 }]
+          },
+          {
+            id: 'm_glyco', name: 'Glycomet-GP 1', salt: 'Glimepiride 1mg + Metformin 500mg SR',
+            gst: 5, unitsPerStrip: 15, schedule: 'H', rack: 'C-2', minStrips: 5, barcode: '8901234560097',
+            batches: [{ batchId: 'b_gl1', batchNo: 'GL114', expiry: '2027-07', mrp: 145.50, ptr: 104.00, effectiveCostPerUnit: 6.9333, unitStock: 120, distributor: 'Barak Pharma', purchaseDate: d2 }]
+          },
+          {
+            id: 'm_montair', name: 'Montair LC', salt: 'Montelukast 10mg + Levocetirizine 5mg',
+            gst: 5, unitsPerStrip: 10, schedule: 'H', rack: 'C-3', minStrips: 5, barcode: '8901234560103',
+            batches: [{ batchId: 'b_ml1', batchNo: 'ML772', expiry: '2027-06', mrp: 214.00, ptr: 154.00, effectiveCostPerUnit: 15.4, unitStock: 40, distributor: 'Silchar Medicos', purchaseDate: d2 }]
+          },
+          {
+            id: 'm_expdemo', name: 'Old Cough Syrup (Demo)', salt: 'Dextromethorphan 10mg',
+            gst: 5, unitsPerStrip: 1, schedule: 'General', rack: 'Z-9', minStrips: 2, barcode: '8901234560110',
+            batches: [{ batchId: 'b_ex1', batchNo: 'EX001', expiry: '2025-05', mrp: 110.00, ptr: 75.00, effectiveCostPerUnit: 75.0, unitStock: 3, distributor: 'Silchar Medicos', purchaseDate: '2024-06-01' }]
+          }
+        ],
+        sales: [
+          {
+            id: 's_demo1', invoiceNo: 'RMS-2026-1006', dateISO: `${yest}T11:20:00.000Z`,
+            patientName: 'Ramesh Singh', patientPhone: '9862011223', doctorName: 'Dr. B. Das',
+            paymentMode: 'UPI', cashPaid: 0, upiPaid: 401, khataAdded: 0, khataCustId: '', status: 'Completed',
+            gross: 400.70, discountType: 'percent', discountValue: 0, discountAmount: 0, roundOff: 0.30,
+            taxable: 381.62, cgst: 9.54, sgst: 9.54, grandTotal: 401,
+            lines: [
+              { medId: 'm_clav625', medName: 'Clavam 625', schedule: 'H1', batchNo: 'CL2609', expiry: '2027-11', qty: 1, unitMode: 'strip', unitsPerStrip: 10, unitsDeducted: 10, rate: 201.70, unitCost: 14.5, lineGross: 201.70, lineNet: 201.70, lineTaxable: 192.10, cgst: 4.80, sgst: 4.80, gstRate: 5 },
+              { medId: 'm_pand', medName: 'Pan-D', schedule: 'H', batchNo: 'PD402', expiry: '2027-12', qty: 1, unitMode: 'strip', unitsPerStrip: 15, unitsDeducted: 15, rate: 199.00, unitCost: 9.4667, lineGross: 199.00, lineNet: 199.00, lineTaxable: 189.52, cgst: 4.74, sgst: 4.74, gstRate: 5 }
+            ]
+          },
+          {
+            id: 's_demo2', invoiceNo: 'RMS-2026-1007', dateISO: `${today}T09:45:00.000Z`,
+            patientName: 'Walk-in Customer', patientPhone: '', doctorName: '-',
+            paymentMode: 'Cash', cashPaid: 162, upiPaid: 0, khataAdded: 0, khataCustId: '', status: 'Completed',
+            gross: 162.20, discountType: 'percent', discountValue: 0, discountAmount: 0, roundOff: -0.20,
+            taxable: 154.48, cgst: 3.86, sgst: 3.86, grandTotal: 162,
+            lines: [
+              { medId: 'm_calpol650', medName: 'Calpol 650', schedule: 'General', batchNo: 'CP881', expiry: '2028-01', qty: 1, unitMode: 'strip', unitsPerStrip: 15, unitsDeducted: 15, rate: 30.90, unitCost: 1.4333, lineGross: 30.90, lineNet: 30.90, lineTaxable: 29.43, cgst: 0.74, sgst: 0.74, gstRate: 5 },
+              { medId: 'm_shelcal', medName: 'Shelcal 500', schedule: 'General', batchNo: 'SH901', expiry: '2027-11', qty: 1, unitMode: 'strip', unitsPerStrip: 15, unitsDeducted: 15, rate: 131.30, unitCost: 6.3333, lineGross: 131.30, lineNet: 131.30, lineTaxable: 125.05, cgst: 3.12, sgst: 3.12, gstRate: 5 }
+            ]
+          }
+        ],
         purchases: [],
         khataCustomers: [
-          { id: 'kh1', name: 'Ramesh Das', phone: '9862112233' },
-          { id: 'kh2', name: 'Anita Sharma', phone: '9436055441' },
-          { id: 'kh3', name: 'Bikash Roy', phone: '8731099882' }
+          { id: 'kh_1', name: 'Suresh Sharma', phone: '9862099881' },
+          { id: 'kh_2', name: 'Anita Devi', phone: '9436011224' }
         ],
         khataEntries: [
-          { id: 'ke1', customerId: 'kh1', date: dateStrDaysAgo(1), type: 'debit', amount: 316, mode: 'Bill', ref: 'RMS-2026-1005', note: 'Glycomet-GP 1 x2' },
-          { id: 'ke2', customerId: 'kh2', date: dateStrDaysAgo(5), type: 'debit', amount: 640, mode: 'Bill', ref: 'RMS-2026-0992', note: 'Monthly meds' },
-          { id: 'ke3', customerId: 'kh3', date: dateStrDaysAgo(8), type: 'debit', amount: 1200, mode: 'Bill', ref: 'RMS-2026-0980', note: 'Family meds' },
-          { id: 'ke4', customerId: 'kh3', date: dateStrDaysAgo(2), type: 'credit', amount: 700, mode: 'UPI', ref: 'PAY-101', note: 'UPI part payment' }
+          { id: 'ke_1', customerId: 'kh_1', date: d2, type: 'debit', amount: 450, mode: 'Opening', ref: 'OPENING', note: 'Previous balance' }
         ],
         distributors: [
-          { id: 'd1', name: 'Barak Valley Pharma', phone: '9435011223' },
-          { id: 'd2', name: 'Northeast Medico', phone: '9862077889' },
-          { id: 'd3', name: 'Silchar Generic Hub', phone: '8721044556' }
+          { id: 'd_1', name: 'Barak Pharma', phone: '9435012345' },
+          { id: 'd_2', name: 'Silchar Medicos', phone: '9435067890' }
         ],
         distributorInvoices: [
-          { id: 'di1', distName: 'Barak Valley Pharma', distPhone: '9435011223', invoiceNo: 'BVP-2026-412', purchaseDate: dateStrDaysAgo(40), dueDate: dateStrDaysAgo(10), billTotal: 14800, paidAmount: 5000 },
-          { id: 'di2', distName: 'Northeast Medico', distPhone: '9862077889', invoiceNo: 'NMA-2026-889', purchaseDate: dateStrDaysAgo(20), dueDate: dateStrDaysAgo(-10), billTotal: 9650, paidAmount: 0 },
-          { id: 'di3', distName: 'Silchar Generic Hub', distPhone: '8721044556', invoiceNo: 'SGH-2026-205', purchaseDate: dateStrDaysAgo(10), dueDate: dateStrDaysAgo(-20), billTotal: 6400, paidAmount: 6400 }
+          { id: 'di_1', distName: 'Barak Pharma', distPhone: '9435012345', invoiceNo: 'BP-2026-412', purchaseDate: d2, dueDate: dateStrDaysAgo(-28), billTotal: 4250, paidAmount: 0 }
         ],
         heldBills: [],
         invoiceCounter: 1008
       };
     }
 
-    // -------------------------------------------------------------------------
-    // 2. APP STATE & RESILIENT INDEXEDDB (WITH 2-SECOND TIMEOUT FALLBACK)
-    // -------------------------------------------------------------------------
-    let appState = buildSeedState();
-    let isOwnerMode = false;
-    let pinBuffer = '';
-    let pendingOwnerAction = null;
-    let cart = [];
-    let discountType = 'percent';
-    let paymentMode = 'Cash';
-    let posChip = 'all';
-    let stockFilter = 'all';
-    let dailyRange = 'today';
-    let dailySelectedDate = dateStrDaysAgo(0);
-    let currentTab = 'pos';
-    let currentMoreSub = 'zreport';
-    let activeInvoice = null;
-    let scannerContext = 'pos';
-    let html5Qr = null;
-    let torchOn = false;
-    let pendingUnknownBarcode = '';
-    let parsedCSVRows = [];
-    let deferredPWA = null;
-    let idb = null;
-
-    function openIDBWithTimeout() {
-      return new Promise(resolve => {
-        if (!('indexedDB' in window)) return resolve(null);
-        let settled = false;
-        const timer = setTimeout(() => { if (!settled) { settled = true; resolve(null); } }, 2000);
-        try {
-          const req = indexedDB.open(DB_NAME, 2);
-          req.onupgradeneeded = e => {
-            const db = e.target.result;
-            ['state', 'medicines', 'sales', 'khata', 'distributors', 'purchases', 'heldBills', 'settings'].forEach(name => {
-              if (!db.objectStoreNames.contains(name)) db.createObjectStore(name);
-            });
+    // Global runtime error diagnostic toast (prevents silent failures)
+    window.addEventListener('error', e => {
+      try { showToast('App error: ' + (e.message || 'Unknown'), 'error'); } catch {}
+    });
           };
           req.onsuccess = e => {
             if (!settled) { settled = true; clearTimeout(timer); resolve(e.target.result); }
@@ -1482,6 +1705,10 @@
         document.getElementById('pur-date').value = dateStrDaysAgo(0);
         const d = new Date();
         document.getElementById('pur-exp').value = `${d.getFullYear() + 1}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        // Belt-and-suspenders click wiring for 6 bottom nav tabs
+        document.querySelectorAll('.bnav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
         switchTab('pos');
       } catch (err) {
         console.error('initApp error:', err);
@@ -2079,8 +2306,12 @@
         document.getElementById('pur-barcode').value = barcode;
         if (batch) document.getElementById('pur-batch').value = batch;
         if (exp) document.getElementById('pur-exp').value = exp;
-        if (med) { document.getElementById('pur-med-id').value = med.id; prefillPurchaseFields(); showToast(`Matched ${med.name}!`, 'success'); }
-        else showToast(`Barcode ${barcode} captured.`, 'warning');
+        if (med) {
+          selectMedAutocomplete('pur', { source: 'stock', med });
+          showToast(`Matched ${med.name}!`, 'success');
+        } else {
+          showToast(`Barcode ${barcode} captured.`, 'warning');
+        }
         return;
       }
       if (med) return addToCart(med.id);
@@ -2263,7 +2494,7 @@
         html.push(`<div class="bg-white rounded-2xl border border-slate-200 p-3 space-y-1.5 text-xs">
           <div class="flex justify-between items-start gap-2">
             <div><strong class="text-sm text-slate-900">${esc(m.name)}</strong> <span class="text-slate-400">(${m.gst}% GST)</span><div class="text-[11px] text-slate-500">${esc(m.salt)} • Rack ${esc(m.rack || '-')}</div></div>
-            <div class="flex items-center gap-1"><span class="px-2 py-0.5 rounded font-extrabold ${isOut ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}">${fmtStock(tot, m.unitsPerStrip)}</span><button type="button" onclick="requireOwner(()=>openMedModal('${m.id}'))" class="px-2 py-0.5 rounded bg-slate-100 font-bold">Edit</button></div>
+            <div class="flex items-center gap-1 shrink-0"><span class="px-2 py-0.5 rounded font-extrabold ${isOut ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}">${fmtStock(tot, m.unitsPerStrip)}</span><button type="button" onclick="requireOwner(()=>restockMedicine('${m.id}'))" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-extrabold">⚡ Restock</button><button type="button" onclick="requireOwner(()=>openMedModal('${m.id}'))" class="px-2 py-0.5 rounded bg-slate-100 font-bold">Edit</button></div>
           </div>
           ${(m.batches || []).map(b => `<div class="flex justify-between font-mono text-[11px] bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg"><span>B:${esc(b.batchNo)} E:${b.expiry}</span><span>${isOwnerMode ? `PTR ₹${b.ptr} | ` : ''}MRP ₹${b.mrp} • <strong>${fmtStock(b.unitStock, m.unitsPerStrip)}</strong></span></div>`).join('')}
         </div>`);
@@ -2271,6 +2502,14 @@
       document.getElementById('stk-kpi-ptr').textContent = isOwnerMode ? fmtINR(ptrV) : '🔒 Owner';
       document.getElementById('stk-kpi-mrp').textContent = fmtINR(mrpV);
       document.getElementById('stock-list').innerHTML = html.length ? html.join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400">No items match filter.</div>`;
+    }
+
+    function restockMedicine(medId) {
+      const m = appState.medicines.find(x => x.id === medId);
+      if (!m) return;
+      switchTab('purchase');
+      selectMedAutocomplete('pur', { source: 'stock', med: m });
+      showToast(`Ready to restock ${m.name} — enter Batch & Qty`, 'success');
     }
 
     function openMedModal(id) {
@@ -2352,23 +2591,98 @@
     }
 
     function populatePurchaseForm() {
-      document.getElementById('pur-med-id').innerHTML = appState.medicines.map(m => `<option value="${m.id}">${esc(m.name)} (${m.unitsPerStrip} u/str)</option>`).join('');
       document.getElementById('pur-dist-list').innerHTML = appState.distributors.map(d => `<option value="${esc(d.name)}">`).join('');
-      prefillPurchaseFields();
+      updateBuyApiKeyBadge();
+      updatePurchasePreview();
     }
+
+    // -------------------------------------------------------------------------
+    // INDIAN MEDICINE AUTO-FILL AUTOCOMPLETE (BUY TAB & STOCK MODAL)
+    // -------------------------------------------------------------------------
+    function showMedAutocomplete(ctx) {
+      const inp = document.getElementById(ctx === 'pur' ? 'pur-med-name' : 'nm-name');
+      const listEl = document.getElementById(ctx === 'pur' ? 'pur-ac-list' : 'nm-ac-list');
+      if (!inp || !listEl) return;
+      const q = (inp.value || '').trim().toLowerCase();
+      if (q.length < 1) { listEl.classList.add('hidden'); return; }
+
+      const matches = [];
+      const seen = new Set();
+      appState.medicines.forEach(m => {
+        if (`${m.name} ${m.salt}`.toLowerCase().includes(q)) {
+          seen.add(m.name.toLowerCase());
+          matches.push({ source: 'stock', med: m, name: m.name, salt: m.salt, pack: m.unitsPerStrip, gst: m.gst, schedule: m.schedule, mrp: m.batches[m.batches.length - 1]?.mrp || 0, rack: m.rack || '' });
+        }
+      });
+      INDIAN_MED_DB.forEach(d => {
+        if (!seen.has(d.name.toLowerCase()) && `${d.name} ${d.salt} ${d.cat}`.toLowerCase().includes(q)) {
+          matches.push({ source: 'db', db: d, name: d.name, salt: d.salt, pack: d.pack, gst: d.gst, schedule: d.schedule, mrp: d.mrp, rack: '' });
+        }
+      });
+
+      const top = matches.slice(0, 10);
+      if (!top.length) { listEl.classList.add('hidden'); return; }
+      window.__acCache = top;
+      listEl.innerHTML = top.map((it, idx) => `
+        <button type="button" onmousedown="selectMedAutocomplete('${ctx}', window.__acCache[${idx}])" onclick="selectMedAutocomplete('${ctx}', window.__acCache[${idx}])" class="w-full text-left px-3 py-2 hover:bg-emerald-50 active:bg-emerald-100 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-slate-900 truncate">${esc(it.name)}</div>
+            <div class="text-[10px] text-slate-500 truncate">${esc(it.salt)} • ${it.pack}u • ${it.gst}% GST</div>
+          </div>
+          <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold shrink-0 ${it.source === 'stock' ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'}">${it.source === 'stock' ? 'In Stock' : 'Auto-Fill'}</span>
+        </button>
+      `).join('');
+      listEl.classList.remove('hidden');
+    }
+
+    function selectMedAutocomplete(ctx, item) {
+      if (!item) return;
+      const listEl = document.getElementById(ctx === 'pur' ? 'pur-ac-list' : 'nm-ac-list');
+      if (listEl) listEl.classList.add('hidden');
+      const m = item.source === 'stock' ? item.med : null;
+      const d = item.source === 'db' ? item.db : null;
+
+      if (ctx === 'pur') {
+        document.getElementById('pur-med-id').value = m ? m.id : '';
+        document.getElementById('pur-med-name').value = m ? m.name : d.name;
+        document.getElementById('pur-salt').value = m ? m.salt : d.salt;
+        document.getElementById('pur-ups').value = m ? m.unitsPerStrip : d.pack;
+        document.getElementById('pur-gst').value = m ? m.gst : d.gst;
+        document.getElementById('pur-sch').value = m ? m.schedule : d.schedule;
+        document.getElementById('pur-rack').value = m ? (m.rack || '') : '';
+        const lastBatch = m?.batches?.[m.batches.length - 1];
+        if (lastBatch) {
+          document.getElementById('pur-mrp').value = lastBatch.mrp;
+          document.getElementById('pur-ptr').value = lastBatch.ptr;
+        } else if (d?.mrp) {
+          document.getElementById('pur-mrp').value = d.mrp;
+          document.getElementById('pur-ptr').value = Number((d.mrp * 0.72).toFixed(2));
+        }
+        const badge = document.getElementById('pur-autofill-badge');
+        if (badge) { badge.classList.remove('hidden'); setTimeout(() => badge.classList.add('hidden'), 2200); }
+        updatePurchasePreview();
+        document.getElementById('pur-batch')?.focus();
+      } else {
+        document.getElementById('nm-name').value = m ? m.name : d.name;
+        document.getElementById('nm-salt').value = m ? m.salt : d.salt;
+        document.getElementById('nm-ups').value = m ? m.unitsPerStrip : d.pack;
+        document.getElementById('nm-gst').value = m ? m.gst : d.gst;
+        document.getElementById('nm-sch').value = m ? m.schedule : d.schedule;
+        if (d?.mrp && !document.getElementById('nm-mrp').value) document.getElementById('nm-mrp').value = d.mrp;
+      }
+    }
+
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#pur-med-name') && !e.target.closest('#pur-ac-list')) document.getElementById('pur-ac-list')?.classList.add('hidden');
+      if (!e.target.closest('#nm-name') && !e.target.closest('#nm-ac-list')) document.getElementById('nm-ac-list')?.classList.add('hidden');
+    });
+
     function autoFillPurDistPhone() {
       const d = appState.distributors.find(x => x.name.toLowerCase() === (document.getElementById('pur-dist').value || '').trim().toLowerCase());
       if (d) document.getElementById('pur-dist-phone').value = d.phone || '';
     }
-    function prefillPurchaseFields() {
-      const m = appState.medicines.find(x => x.id === document.getElementById('pur-med-id').value);
-      const last = m?.batches[m.batches.length - 1];
-      if (last) { document.getElementById('pur-mrp').value = last.mrp; document.getElementById('pur-ptr').value = last.ptr; }
-      updatePurchasePreview();
-    }
     function updatePurchasePreview() {
-      const m = appState.medicines.find(x => x.id === document.getElementById('pur-med-id').value);
-      const ups = m ? m.unitsPerStrip : 1;
+      const ups = Math.max(1, parseInt(document.getElementById('pur-ups')?.value, 10) || 10);
       const ptr = parseFloat(document.getElementById('pur-ptr').value) || 0;
       const paid = parseInt(document.getElementById('pur-paid').value, 10) || 0;
       const free = parseInt(document.getElementById('pur-free').value, 10) || 0;
@@ -2379,7 +2693,26 @@
     }
     async function handlePurchaseSubmit(e) {
       e.preventDefault();
-      const m = appState.medicines.find(x => x.id === document.getElementById('pur-med-id').value); if (!m) return;
+      const medName = document.getElementById('pur-med-name').value.trim();
+      if (!medName) return showToast('Enter medicine name.', 'error');
+      const medId = document.getElementById('pur-med-id').value;
+      let m = (medId && appState.medicines.find(x => x.id === medId)) || appState.medicines.find(x => x.name.toLowerCase() === medName.toLowerCase());
+      const ups = Math.max(1, parseInt(document.getElementById('pur-ups').value, 10) || 10);
+      const gst = Number(document.getElementById('pur-gst').value) || 5;
+      const sch = document.getElementById('pur-sch').value || 'General';
+      const rack = document.getElementById('pur-rack').value.trim().toUpperCase();
+      const salt = document.getElementById('pur-salt').value.trim() || medName;
+      const barcode = document.getElementById('pur-barcode').value.trim();
+
+      if (!m) {
+        m = { id: 'm_' + Date.now(), name: medName, salt, gst, unitsPerStrip: ups, schedule: sch, rack, minStrips: 5, barcode, batches: [] };
+        appState.medicines.unshift(m);
+      } else {
+        m.gst = gst;
+        if (rack) m.rack = rack;
+        if (barcode && !m.barcode) m.barcode = barcode;
+      }
+
       const dist = document.getElementById('pur-dist').value.trim();
       const inv = document.getElementById('pur-inv').value.trim();
       const pDate = document.getElementById('pur-date').value || dateStrDaysAgo(0);
@@ -2390,21 +2723,300 @@
       const ptr = parseFloat(document.getElementById('pur-ptr').value);
       const paid = parseInt(document.getElementById('pur-paid').value, 10);
       const free = parseInt(document.getElementById('pur-free').value, 10) || 0;
-      m.gst = Number(document.getElementById('pur-gst').value) || 5;
       const totStr = paid + free, addedU = totStr * m.unitsPerStrip;
       const effCostUnit = Number(((paid * ptr) / addedU).toFixed(4));
       const effStrip = Number(((paid * ptr) / totStr).toFixed(2));
       m.batches.push({ batchId: 'b_' + Date.now(), batchNo, expiry, mrp, ptr: effStrip, effectiveCostPerUnit: effCostUnit, unitStock: addedU, distributor: dist, purchaseDate: pDate });
 
+      if (dist && !appState.distributors.some(d => d.name.toLowerCase() === dist.toLowerCase())) {
+        appState.distributors.push({ id: 'd_' + Date.now(), name: dist, phone: document.getElementById('pur-dist-phone').value || '' });
+      }
       const creditDays = terms === 'credit15' ? 15 : terms === 'credit30' ? 30 : 0;
       const billTotal = Number((paid * ptr).toFixed(2));
       appState.distributorInvoices.unshift({ id: 'di_' + Date.now(), distName: dist, distPhone: document.getElementById('pur-dist-phone').value || '', invoiceNo: inv, purchaseDate: pDate, dueDate: dateStrDaysAgo(-creditDays), billTotal, paidAmount: terms === 'paid' ? billTotal : 0 });
       appState.purchases.unshift({ id: 'p_' + Date.now(), date: pDate, dist, inv, medName: m.name, batchNo, expiry, paid, free, effStrip });
       await saveState();
+      document.getElementById('pur-med-id').value = '';
+      document.getElementById('pur-med-name').value = '';
+      document.getElementById('pur-salt').value = '';
       document.getElementById('pur-batch').value = '';
+      document.getElementById('pur-barcode').value = '';
       renderRecentPurchases();
-      showToast(`Added ${totStr} strips & updated Ledger!`, 'success');
+      showToast(`Added ${totStr} strips of ${m.name}!`, 'success');
     }
+
+    // -------------------------------------------------------------------------
+    // BUILT-IN AI WHOLESALER INVOICE PHOTO SCANNER (GEMINI REST API)
+    // -------------------------------------------------------------------------
+    function updateBuyApiKeyBadge() {
+      const hasKey = !!(appState.storeSettings.geminiApiKey || '').trim();
+      const b = document.getElementById('buy-apikey-badge');
+      if (b) {
+        b.textContent = hasKey ? 'API Key Ready ✓' : 'Setup Free API Key';
+        b.className = `px-2.5 py-1 rounded-full text-[10px] font-extrabold whitespace-nowrap shrink-0 ${hasKey ? 'bg-emerald-500 text-white' : 'bg-amber-400 text-slate-950'}`;
+      }
+      const s = document.getElementById('set-apikey-status');
+      if (s) {
+        s.textContent = hasKey ? 'Configured ✓' : 'Not Set';
+        s.className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${hasKey ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`;
+      }
+    }
+
+    function openApiKeyModal() {
+      document.getElementById('quick-gemini-key').value = appState.storeSettings.geminiApiKey || '';
+      document.getElementById('apikey-modal').classList.remove('hidden');
+    }
+
+    function toggleApiKeyVis(id) {
+      const inp = document.getElementById(id);
+      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    async function saveQuickApiKey() {
+      appState.storeSettings.geminiApiKey = (document.getElementById('quick-gemini-key').value || '').trim();
+      await saveState();
+      updateBuyApiKeyBadge();
+      document.getElementById('apikey-modal').classList.add('hidden');
+      showToast(appState.storeSettings.geminiApiKey ? 'Gemini API key saved!' : 'API key cleared.', 'success');
+    }
+
+    async function saveSettingsApiKey() {
+      appState.storeSettings.geminiApiKey = (document.getElementById('set-gemini-key').value || '').trim();
+      await saveState();
+      updateBuyApiKeyBadge();
+      showToast(appState.storeSettings.geminiApiKey ? 'Gemini API key saved!' : 'API key cleared.', 'success');
+    }
+
+    async function testGeminiApiKey(rawKey) {
+      const key = (rawKey || '').trim();
+      if (!key) return showToast('Enter an API key first.', 'warning');
+      showToast('Testing Gemini API key...', 'warning');
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: 'Reply OK' }] }] })
+        });
+        if (res.ok) showToast('API Key is valid & ready! ✓', 'success');
+        else {
+          const err = await res.json().catch(() => ({}));
+          showToast(err?.error?.message || `Key failed (${res.status})`, 'error');
+        }
+      } catch {
+        showToast('Network error — check internet connection.', 'error');
+      }
+    }
+
+    function compressImageToBase64(file, maxW = 1600, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read photo file.'));
+        reader.onload = ev => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image file.'));
+          img.onload = () => {
+            const scale = Math.min(1, maxW / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            const dataUrl = c.toDataURL('image/jpeg', quality);
+            resolve({ dataUrl, base64: dataUrl.split(',')[1] });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function callGeminiInvoiceOCR(base64Img, apiKey) {
+      const prompt = `You are an expert Indian pharmacy wholesaler invoice OCR parser. Extract the invoice header and all medicine line items from this wholesaler bill image.
+Return STRICT JSON matching this exact schema:
+{
+  "distributorName": "string",
+  "invoiceNo": "string",
+  "invoiceDate": "YYYY-MM-DD",
+  "items": [
+    {
+      "brandName": "string",
+      "salt": "string",
+      "batchNo": "string",
+      "expiry": "YYYY-MM",
+      "packSize": 10,
+      "paidQty": 10,
+      "freeQty": 0,
+      "ptr": 100.00,
+      "mrp": 140.00,
+      "gst": 5,
+      "schedule": "General"
+    }
+  ]
+}
+Rules: Convert expiry like 11/27 or Nov-27 to "2027-11". schedule must be "General", "H", or "H1". Numbers must be numeric.`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Img } }] }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+      };
+
+      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      let lastErr = 'Failed to scan invoice.';
+      for (const model of models) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleaned = txt.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+          return JSON.parse(cleaned);
+        }
+        const errObj = await res.json().catch(() => ({}));
+        lastErr = errObj?.error?.message || `API Error ${res.status}`;
+      }
+      throw new Error(lastErr);
+    }
+
+    function enrichScannedItem(raw) {
+      const name = String(raw.brandName || '').trim();
+      const lower = name.toLowerCase();
+      const stockMatch = appState.medicines.find(m => m.name.toLowerCase() === lower || lower.includes(m.name.toLowerCase()));
+      const dbMatch = INDIAN_MED_DB.find(d => d.name.toLowerCase() === lower || lower.includes(d.name.toLowerCase()));
+      return {
+        brandName: name || 'Unknown Medicine',
+        salt: String(raw.salt || '').trim() || stockMatch?.salt || dbMatch?.salt || name,
+        batchNo: String(raw.batchNo || '').trim().toUpperCase() || 'BT01',
+        expiry: /^\d{4}-\d{2}$/.test(raw.expiry || '') ? raw.expiry : `${new Date().getFullYear() + 1}-12`,
+        packSize: Math.max(1, parseInt(raw.packSize, 10) || stockMatch?.unitsPerStrip || dbMatch?.pack || 10),
+        paidQty: Math.max(1, parseInt(raw.paidQty, 10) || 1),
+        freeQty: Math.max(0, parseInt(raw.freeQty, 10) || 0),
+        ptr: Number(parseFloat(raw.ptr) || 0),
+        mrp: Number(parseFloat(raw.mrp) || dbMatch?.mrp || 0),
+        gst: [0, 5, 12, 18].includes(Number(raw.gst)) ? Number(raw.gst) : (stockMatch?.gst ?? dbMatch?.gst ?? 5),
+        schedule: ['General', 'H', 'H1'].includes(raw.schedule) ? raw.schedule : (stockMatch?.schedule || dbMatch?.schedule || 'General'),
+        rack: stockMatch?.rack || ''
+      };
+    }
+
+    async function handleInvoicePhoto(e) {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      const apiKey = (appState.storeSettings.geminiApiKey || '').trim();
+      if (!apiKey) { openApiKeyModal(); return showToast('Add your free Gemini API key first.', 'warning'); }
+      if (!navigator.onLine) return showToast('Internet required for AI bill scanning.', 'error');
+
+      const prog = document.getElementById('inv-scan-progress');
+      const errBox = document.getElementById('inv-scan-error');
+      errBox.classList.add('hidden');
+      prog.classList.remove('hidden');
+      document.getElementById('inv-scan-status-txt').textContent = 'Compressing & reading bill...';
+
+      try {
+        const { dataUrl, base64 } = await compressImageToBase64(file);
+        document.getElementById('inv-scan-thumb').src = dataUrl;
+        const parsed = await callGeminiInvoiceOCR(base64, apiKey);
+        const items = Array.isArray(parsed.items) ? parsed.items.map(enrichScannedItem) : [];
+        if (!items.length) throw new Error('No medicine rows found. Try a clearer photo.');
+
+        scannedInvoiceItems = items;
+        document.getElementById('rev-dist').value = parsed.distributorName || '';
+        document.getElementById('rev-inv-no').value = parsed.invoiceNo || `INV-${String(Date.now()).slice(-4)}`;
+        document.getElementById('rev-date').value = /^\d{4}-\d{2}-\d{2}$/.test(parsed.invoiceDate || '') ? parsed.invoiceDate : dateStrDaysAgo(0);
+        renderScannedInvoiceReview();
+        document.getElementById('inv-review-card').classList.remove('hidden');
+        showToast(`Extracted ${items.length} items from bill!`, 'success');
+      } catch (err) {
+        document.getElementById('inv-scan-error-txt').textContent = err.message || 'Could not scan photo.';
+        errBox.classList.remove('hidden');
+      } finally {
+        prog.classList.add('hidden');
+      }
+    }
+
+    function renderScannedInvoiceReview() {
+      const total = scannedInvoiceItems.reduce((s, r) => s + ((Number(r.paidQty) || 0) * (Number(r.ptr) || 0)), 0);
+      document.getElementById('rev-item-count').textContent = scannedInvoiceItems.length;
+      document.getElementById('rev-bill-total').textContent = fmtINR(total);
+      document.getElementById('rev-save-all-btn').textContent = `✅ Save All (${scannedInvoiceItems.length}) Items to Stock`;
+      document.getElementById('rev-items-list').innerHTML = scannedInvoiceItems.map((r, i) => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5 text-[11px]">
+          <div class="flex items-center gap-1.5">
+            <input type="text" value="${esc(r.brandName)}" onchange="updateScannedRow(${i},'brandName',this.value)" placeholder="Brand Name" class="flex-1 h-8 px-2 font-bold bg-white border border-slate-300 rounded-lg" />
+            <button type="button" onclick="removeScannedRow(${i})" class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 font-bold">&times;</button>
+          </div>
+          <input type="text" value="${esc(r.salt)}" onchange="updateScannedRow(${i},'salt',this.value)" placeholder="Salt / Composition" class="w-full h-7 px-2 text-[10px] bg-white border border-slate-200 rounded-lg" />
+          <div class="grid grid-cols-3 gap-1">
+            <input type="text" value="${esc(r.batchNo)}" onchange="updateScannedRow(${i},'batchNo',this.value)" placeholder="Batch" class="h-8 px-1.5 font-mono uppercase bg-white border border-slate-300 rounded-lg" />
+            <input type="month" value="${esc(r.expiry)}" onchange="updateScannedRow(${i},'expiry',this.value)" class="h-8 px-1 font-mono bg-white border border-slate-300 rounded-lg" />
+            <select onchange="updateScannedRow(${i},'schedule',this.value)" class="h-8 px-1 font-bold bg-white border border-slate-300 rounded-lg">
+              <option value="General" ${r.schedule === 'General' ? 'selected' : ''}>OTC</option>
+              <option value="H" ${r.schedule === 'H' ? 'selected' : ''}>Sch H</option>
+              <option value="H1" ${r.schedule === 'H1' ? 'selected' : ''}>Sch H1</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-4 gap-1">
+            <input type="number" min="1" value="${r.paidQty}" onchange="updateScannedRow(${i},'paidQty',Number(this.value))" placeholder="Paid" title="Paid Strips" class="h-8 px-1.5 font-mono bg-white border border-slate-300 rounded-lg" />
+            <input type="number" min="0" value="${r.freeQty}" onchange="updateScannedRow(${i},'freeQty',Number(this.value))" placeholder="Free" title="Free Strips" class="h-8 px-1.5 font-mono bg-emerald-50 border border-emerald-300 rounded-lg" />
+            <input type="number" min="0" step="0.01" value="${r.ptr}" onchange="updateScannedRow(${i},'ptr',Number(this.value))" placeholder="PTR" title="PTR" class="h-8 px-1.5 font-mono bg-white border border-slate-300 rounded-lg" />
+            <input type="number" min="0" step="0.01" value="${r.mrp}" onchange="updateScannedRow(${i},'mrp',Number(this.value))" placeholder="MRP" title="MRP" class="h-8 px-1.5 font-mono bg-white border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateScannedRow(idx, field, val) {
+      if (!scannedInvoiceItems[idx]) return;
+      scannedInvoiceItems[idx][field] = val;
+      if (field === 'paidQty' || field === 'ptr') renderScannedInvoiceReview();
+    }
+    function removeScannedRow(idx) { scannedInvoiceItems.splice(idx, 1); renderScannedInvoiceReview(); }
+    function addEmptyScannedRow() {
+      scannedInvoiceItems.push({ brandName: '', salt: '', batchNo: 'BT01', expiry: `${new Date().getFullYear() + 1}-12`, packSize: 10, paidQty: 10, freeQty: 0, ptr: 0, mrp: 0, gst: 5, schedule: 'General', rack: '' });
+      renderScannedInvoiceReview();
+    }
+    function cancelScannedInvoice() { scannedInvoiceItems = []; document.getElementById('inv-review-card').classList.add('hidden'); }
+
+    async function saveAllScannedItems() {
+      const valid = scannedInvoiceItems.filter(r => r.brandName.trim());
+      if (!valid.length) return showToast('No valid items to save.', 'warning');
+      const dist = document.getElementById('rev-dist').value.trim() || 'Wholesaler';
+      const inv = document.getElementById('rev-inv-no').value.trim() || `INV-${String(Date.now()).slice(-4)}`;
+      const pDate = document.getElementById('rev-date').value || dateStrDaysAgo(0);
+      const terms = document.getElementById('rev-terms').value;
+      let billTotal = 0;
+
+      valid.forEach(r => {
+        let m = appState.medicines.find(x => x.name.toLowerCase() === r.brandName.trim().toLowerCase());
+        const ups = Math.max(1, Number(r.packSize) || 10);
+        if (!m) {
+          m = { id: 'm_' + Date.now() + Math.random().toString(36).slice(2, 5), name: r.brandName.trim(), salt: r.salt || r.brandName.trim(), gst: Number(r.gst) || 5, unitsPerStrip: ups, schedule: r.schedule || 'General', rack: r.rack || '', minStrips: 5, barcode: '', batches: [] };
+          appState.medicines.unshift(m);
+        }
+        const paid = Math.max(1, Number(r.paidQty) || 1), free = Math.max(0, Number(r.freeQty) || 0);
+        const totStr = paid + free, addedU = totStr * m.unitsPerStrip;
+        const lineBill = paid * (Number(r.ptr) || 0);
+        billTotal += lineBill;
+        const effCostUnit = Number((lineBill / addedU).toFixed(4));
+        const effStrip = Number((lineBill / totStr).toFixed(2));
+        m.batches.push({ batchId: 'b_' + Date.now() + Math.random().toString(36).slice(2, 5), batchNo: (r.batchNo || 'BT01').toUpperCase(), expiry: r.expiry || '2027-12', mrp: Number(r.mrp) || 0, ptr: effStrip, effectiveCostPerUnit: effCostUnit, unitStock: addedU, distributor: dist, purchaseDate: pDate });
+        appState.purchases.unshift({ id: 'p_' + Date.now() + Math.random().toString(36).slice(2, 4), date: pDate, dist, inv, medName: m.name, batchNo: r.batchNo, expiry: r.expiry, paid, free, effStrip });
+      });
+
+      if (!appState.distributors.some(d => d.name.toLowerCase() === dist.toLowerCase())) {
+        appState.distributors.push({ id: 'd_' + Date.now(), name: dist, phone: '' });
+      }
+      const creditDays = terms === 'credit15' ? 15 : terms === 'credit30' ? 30 : 0;
+      appState.distributorInvoices.unshift({ id: 'di_' + Date.now(), distName: dist, distPhone: '', invoiceNo: inv, purchaseDate: pDate, dueDate: dateStrDaysAgo(-creditDays), billTotal: Number(billTotal.toFixed(2)), paidAmount: terms === 'paid' ? Number(billTotal.toFixed(2)) : 0 });
+
+      await saveState();
+      cancelScannedInvoice();
+      renderRecentPurchases();
+      showToast(`Saved ${valid.length} scanned items to Stock & Ledger!`, 'success');
+    }
+
     function renderRecentPurchases() {
       document.getElementById('purchase-recent-list').innerHTML = appState.purchases.length ? appState.purchases.slice(0, 8).map(p => `
         <div class="bg-white rounded-xl border border-slate-200 p-2.5 flex justify-between text-xs"><div><strong>${esc(p.medName)}</strong><div class="text-[11px] text-slate-500">${esc(p.dist)} • B:${esc(p.batchNo)}</div></div><div class="text-right font-mono"><strong class="text-emerald-700">${p.paid}+${p.free} Str</strong><div class="text-[10px] text-slate-500">Eff ₹${p.effStrip}</div></div></div>
@@ -2644,6 +3256,8 @@
       document.getElementById('set-upi-name').value = s.upiName || '';
       document.getElementById('set-pin').value = s.ownerPin || '1234';
       document.getElementById('set-lock-launch').checked = !!s.lockOnLaunch;
+      document.getElementById('set-gemini-key').value = s.geminiApiKey || '';
+      updateBuyApiKeyBadge();
       applyOpeningLogo(document.getElementById('set-logo-preview'), document.getElementById('set-logo-default-tag'));
     }
     async function saveStoreSettings(e) {
