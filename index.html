@@ -107,13 +107,17 @@
       <!-- ================================================================= -->
       <section id="tab-pos" class="tab-view">
         <div class="sticky top-[56px] z-20 bg-slate-50/95 backdrop-blur-sm px-3 py-2.5 border-b border-slate-200">
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5">
             <div class="relative flex-1">
-              <input type="text" id="pos-search" oninput="renderPOSList()" placeholder="Search brand, salt, batch, barcode..." class="w-full h-11 pl-9 pr-8 text-sm font-medium bg-white border-2 border-slate-300 focus:border-emerald-600 rounded-xl outline-none" />
+              <input type="text" id="pos-search" oninput="renderPOSList()" placeholder="Search brand, salt, batch..." class="w-full h-11 pl-9 pr-16 text-sm font-medium bg-white border-2 border-slate-300 focus:border-emerald-600 rounded-xl outline-none" />
               <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-              <button id="pos-search-clear" onclick="clearPOSSearch()" class="hidden absolute right-2 top-2.5 w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center">&times;</button>
+              <button id="pos-search-clear" onclick="clearPOSSearch()" class="hidden absolute right-10 top-2.5 w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center">&times;</button>
+              <button id="voice-search-btn" type="button" onclick="toggleVoiceSearch()" title="Voice Search (en-IN)" class="absolute right-1.5 top-1.5 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center text-sm transition">🎙️</button>
             </div>
-            <button onclick="openScanner('pos')" class="h-11 px-3 rounded-xl bg-slate-900 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1 shadow shrink-0">
+            <button id="held-bills-btn" onclick="openHeldBillsSheet()" class="h-11 px-2.5 rounded-xl bg-amber-100 border border-amber-300 active:scale-95 text-amber-950 text-[11px] font-extrabold flex items-center gap-1 shrink-0">
+              <span>⏸</span><span id="held-count-label">Held (0)</span>
+            </button>
+            <button onclick="openScanner('pos')" class="h-11 px-2.5 rounded-xl bg-slate-900 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1 shadow shrink-0">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
               <span>Scan</span>
             </button>
@@ -125,6 +129,21 @@
             <button onclick="quickSearchPOS('Cosvate')" class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold whitespace-nowrap">Expired Block</button>
           </div>
         </div>
+
+        <!-- NEW: Collapsible Top Fast-Movers 3-Column Tap Grid -->
+        <div class="px-3 pt-2.5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-xs">
+            <button type="button" onclick="toggleFastMovers()" class="w-full flex items-center justify-between text-left">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold text-slate-900">⚡ Fast-Movers (1-Tap Add)</span>
+                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">Top 9</span>
+              </div>
+              <span id="fm-chevron" class="text-xs font-bold text-slate-500">▲ Hide</span>
+            </button>
+            <div id="fast-movers-grid" class="grid grid-cols-3 gap-1.5 mt-2"></div>
+          </div>
+        </div>
+
         <div id="pos-medicine-list" class="p-3 space-y-2.5"></div>
       </section>
 
@@ -631,9 +650,9 @@
         <button onclick="pinKey('7')" class="h-12 rounded-xl bg-slate-100 active:bg-slate-200">7</button>
         <button onclick="pinKey('8')" class="h-12 rounded-xl bg-slate-100 active:bg-slate-200">8</button>
         <button onclick="pinKey('9')" class="h-12 rounded-xl bg-slate-100 active:bg-slate-200">9</button>
-        <button onclick="pinClear()" class="h-12 rounded-xl bg-rose-50 text-rose-700 text-xs font-sans">Clear</button>
-        <button onclick="pinKey('0')" class="h-12 rounded-xl bg-slate-100 active:bg-slate-200">0</button>
-        <button onclick="pinBack()" class="h-12 rounded-xl bg-slate-200 text-sm">⌫</button>
+      <div class="p-4 border-t border-slate-200 bg-white shrink-0 flex items-center gap-2">
+        <button type="button" onclick="openHoldNoteModal()" class="h-12 px-4 rounded-xl bg-amber-100 border border-amber-300 active:scale-95 text-amber-950 font-extrabold text-sm shrink-0">Hold ⏸</button>
+        <button onclick="completeCheckout()" class="flex-1 h-12 rounded-xl bg-emerald-600 active:scale-95 text-white font-extrabold text-base shadow-lg">Complete Bill & Share</button>
       </div>
     </div>
   </div>
@@ -978,6 +997,36 @@
     </div>
   </div>
 
+  <!-- 13. HOLD BILL NOTE MODAL -->
+  <div id="hold-note-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/65 flex items-center justify-center p-4 no-print">
+    <form onsubmit="confirmHoldBill(event)" class="w-full max-w-[340px] bg-white rounded-2xl p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-base text-slate-900">Hold / Park Current Bill</h3>
+        <button type="button" onclick="document.getElementById('hold-note-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">Save this cart to serve the next customer. Add an optional customer name or note:</p>
+      <input type="text" id="hold-bill-note" placeholder="e.g. Blue shirt uncle / Call doctor" class="w-full h-11 px-3 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="document.getElementById('hold-note-modal').classList.add('hidden')" class="h-10 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+        <button type="submit" class="h-10 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">Park Bill ⏸</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 14. HELD BILLS DRAWER -->
+  <div id="held-bills-sheet" class="hidden fixed inset-0 z-[70] bg-slate-950/60 flex items-end justify-center no-print">
+    <div class="w-full max-w-[480px] bg-white rounded-t-3xl max-h-[82vh] flex flex-col sheet-animate overflow-hidden">
+      <div class="px-4 py-3 bg-amber-500 text-slate-950 flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-base">Held / Parked Bills</h3>
+          <p class="text-[11px] font-semibold text-amber-950/80">Tap Resume to load back into POS cart</p>
+        </div>
+        <button onclick="document.getElementById('held-bills-sheet').classList.add('hidden')" class="w-8 h-8 rounded-full bg-amber-600/30 font-bold">&times;</button>
+      </div>
+      <div id="held-bills-list" class="p-4 overflow-y-auto space-y-2.5 bg-slate-50"></div>
+    </div>
+  </div>
+
   <!-- Dedicated Printable Area -->
   <div id="print-area" class="hidden"></div>
 
@@ -1132,6 +1181,7 @@
           { id: 'di3', distName: 'Silchar Generic Hub', distPhone: '8721044556', invoiceNo: 'SGH-2026-205', purchaseDate: dateStrDaysAgo(10), dueDate: dateStrDaysAgo(-20), billTotal: 6400, creditAdjusted: 0, paidAmount: 6400 }
         ],
         expiryReturns: [],
+        heldBills: [],
         returnCounter: 1,
         invoiceCounter: 1008
       };
@@ -1142,6 +1192,9 @@
     let pinBuffer = '';
     let pendingOwnerAction = null;
     let cart = [];
+    let fastMoversOpen = true;
+    let speechRec = null;
+    let isListening = false;
     let paymentMode = 'Cash';
     let stockFilter = 'all';
     let distFilter = 'all';
@@ -1189,7 +1242,7 @@
         try { saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch {}
       }
       if (saved && Array.isArray(saved.medicines)) {
-        appState = { ...buildSeedState(), ...saved, storeSettings: { ...DEFAULT_SETTINGS, ...(saved.storeSettings || {}) } };
+        appState = { ...buildSeedState(), ...saved, heldBills: Array.isArray(saved.heldBills) ? saved.heldBills : [], storeSettings: { ...DEFAULT_SETTINGS, ...(saved.storeSettings || {}) } };
       } else {
         appState = buildSeedState();
         await saveState();
@@ -1379,13 +1432,213 @@
     }
 
     function refreshActiveView() {
-      if (currentTab === 'pos') renderPOSList();
+      if (currentTab === 'pos') { renderFastMovers(); renderPOSList(); updateHeldBadge(); }
       else if (currentTab === 'stock') renderStockList();
       else if (currentTab === 'purchase') { if (!isOwnerMode) return switchTab('pos'); populatePurchaseForm(); renderRecentPurchases(); }
       else if (currentTab === 'daily') renderDailyTab();
       else if (currentTab === 'khata') renderKhataList();
       else if (currentTab === 'more') switchMoreSub(currentMoreSub);
       updateFloatingCartBar();
+    }
+
+    // =========================================================================
+    // 5. TAB 1: POS BILLING, RUSH-HOUR SPEED PACK, CHECKOUT & LIVE UPI QR
+    // =========================================================================
+    function quickSearchPOS(t) { document.getElementById('pos-search').value = t; renderPOSList(); }
+    function clearPOSSearch() { document.getElementById('pos-search').value = ''; renderPOSList(); }
+
+    // 5A. Voice Search (Web Speech API - en-IN)
+    function toggleVoiceSearch() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return showToast('Voice search is not supported in this browser. Use Chrome on Android.', 'warning');
+      if (isListening && speechRec) {
+        try { speechRec.stop(); } catch {}
+        return;
+      }
+      try {
+        speechRec = new SR();
+        speechRec.lang = 'en-IN';
+        speechRec.interimResults = true;
+        speechRec.maxAlternatives = 1;
+        speechRec.onstart = () => {
+          isListening = true;
+          const btn = document.getElementById('voice-search-btn');
+          btn.className = 'absolute right-1.5 top-1.5 w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center text-sm animate-pulse shadow';
+          showToast('Listening... speak medicine name', 'warning');
+        };
+        speechRec.onresult = e => {
+          const transcript = Array.from(e.results).map(r => r[0].transcript).join(' ').trim();
+          document.getElementById('pos-search').value = transcript;
+          renderPOSList();
+        };
+        speechRec.onerror = e => {
+          const msg = e.error === 'not-allowed' ? 'Microphone permission denied. Allow mic in Chrome settings.' : `Voice error: ${e.error}`;
+          showToast(msg, 'error');
+        };
+        speechRec.onend = () => {
+          isListening = false;
+          const btn = document.getElementById('voice-search-btn');
+          if (btn) btn.className = 'absolute right-1.5 top-1.5 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center text-sm transition';
+        };
+        speechRec.start();
+      } catch {
+        showToast('Could not start voice search.', 'error');
+      }
+    }
+
+    // 5B. Top Fast-Movers 3-Column Tap Grid (Auto-ranked + Pinned)
+    function toggleFastMovers() {
+      fastMoversOpen = !fastMoversOpen;
+      document.getElementById('fast-movers-grid').classList.toggle('hidden', !fastMoversOpen);
+      document.getElementById('fm-chevron').textContent = fastMoversOpen ? '▲ Hide' : '▼ Show';
+    }
+
+    function renderFastMovers() {
+      const grid = document.getElementById('fast-movers-grid');
+      if (!grid) return;
+      const salesQty = {};
+      appState.sales.filter(s => s.status !== 'Returned').forEach(s => {
+        (s.lines || []).forEach(l => { salesQty[l.medId] = (salesQty[l.medId] || 0) + (Number(l.unitsDeducted) || 1); });
+      });
+      const ranked = appState.medicines
+        .filter(m => getFEFO(m).length > 0)
+        .sort((a, b) => {
+          if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+          const diff = (salesQty[b.id] || 0) - (salesQty[a.id] || 0);
+          return diff !== 0 ? diff : getTotalUnits(b) - getTotalUnits(a);
+        })
+        .slice(0, 9);
+
+      grid.innerHTML = ranked.length ? ranked.map(m => {
+        const fefo = getFEFO(m)[0];
+        const tot = getTotalUnits(m);
+        return `<button type="button" onclick="addToCart('${m.id}')" class="p-2 rounded-xl bg-slate-50 hover:bg-emerald-50 active:scale-95 border border-slate-200 text-left transition flex flex-col justify-between min-h-[64px]">
+          <div class="font-extrabold text-[11px] text-slate-900 leading-tight line-clamp-2">${m.pinned ? '★ ' : ''}${esc(m.name)}</div>
+          <div class="flex items-center justify-between mt-1 text-[10px]">
+            <span class="font-mono font-bold text-emerald-700">₹${fefo.mrp}</span>
+            <span class="text-slate-500 font-semibold">${fmtStock(tot, m.unitsPerStrip)}</span>
+          </div>
+        </button>`;
+      }).join('') : `<div class="col-span-3 text-center text-[11px] text-slate-400 py-2">Add stocked medicines to populate Fast-Movers.</div>`;
+    }
+
+    async function togglePinMed(medId) {
+      const m = appState.medicines.find(x => x.id === medId);
+      if (!m) return;
+      m.pinned = !m.pinned;
+      await saveState();
+      renderStockList();
+      showToast(m.pinned ? `Pinned ${m.name} to Fast-Movers ★` : `Unpinned ${m.name}`, 'success');
+    }
+
+    // 5C. Hold Bill / Park & Resume
+    function updateHeldBadge() {
+      const n = (appState.heldBills || []).length;
+      const lbl = document.getElementById('held-count-label');
+      const btn = document.getElementById('held-bills-btn');
+      if (lbl) lbl.textContent = `Held (${n})`;
+      if (btn) btn.className = `h-11 px-2.5 rounded-xl active:scale-95 text-[11px] font-extrabold flex items-center gap-1 shrink-0 ${n > 0 ? 'bg-amber-400 text-slate-950 shadow' : 'bg-amber-100 border border-amber-300 text-amber-950'}`;
+    }
+
+    function openHoldNoteModal() {
+      if (!cart.length) return showToast('Cart is empty.', 'warning');
+      const pat = (document.getElementById('chk-patient')?.value || '').trim();
+      document.getElementById('hold-bill-note').value = pat;
+      document.getElementById('hold-note-modal').classList.remove('hidden');
+    }
+
+    async function confirmHoldBill(e) {
+      e.preventDefault();
+      if (!cart.length) return;
+      const c = calcCart();
+      const note = document.getElementById('hold-bill-note').value.trim() || `Customer #${(appState.heldBills.length || 0) + 1}`;
+      appState.heldBills.unshift({
+        id: 'hb_' + Date.now(),
+        note,
+        timeISO: new Date().toISOString(),
+        discPct: c.discPct,
+        total: c.grandTotal,
+        itemCount: cart.length,
+        patientName: document.getElementById('chk-patient').value.trim(),
+        patientPhone: document.getElementById('chk-phone').value.trim(),
+        doctorName: document.getElementById('chk-doctor').value.trim(),
+        items: JSON.parse(JSON.stringify(cart))
+      });
+      await saveState();
+      document.getElementById('hold-note-modal').classList.add('hidden');
+      clearCart();
+      updateHeldBadge();
+      showToast(`Bill parked: "${note}"`, 'success');
+    }
+
+    function openHeldBillsSheet() {
+      const list = appState.heldBills || [];
+      document.getElementById('held-bills-list').innerHTML = list.length ? list.map(hb => {
+        const tm = new Date(hb.timeISO).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        return `<div class="bg-white rounded-2xl border border-slate-200 p-3 space-y-2 text-xs">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <strong class="text-sm text-slate-900">${esc(hb.note)}</strong>
+              <div class="text-[11px] text-slate-500">${hb.itemCount} item(s) • Parked at ${tm}${hb.discPct ? ` • ${hb.discPct}% disc` : ''}</div>
+            </div>
+            <strong class="font-mono text-base text-emerald-700">${fmtINR(hb.total)}</strong>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="resumeHeldBill('${hb.id}')" class="h-9 rounded-xl bg-emerald-600 text-white font-extrabold">Resume ▶</button>
+            <button onclick="deleteHeldBill('${hb.id}')" class="h-9 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold">Delete</button>
+          </div>
+        </div>`;
+      }).join('') : `<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400">No held bills right now.</div>`;
+      document.getElementById('held-bills-sheet').classList.remove('hidden');
+    }
+
+    async function resumeHeldBill(id) {
+      const idx = appState.heldBills.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const hb = appState.heldBills[idx];
+      const doLoad = async (parkCurrent) => {
+        if (parkCurrent && cart.length) {
+          const cur = calcCart();
+          appState.heldBills.push({
+            id: 'hb_' + (Date.now() + 1),
+            note: (document.getElementById('chk-patient')?.value || '').trim() || 'Auto-Parked Cart',
+            timeISO: new Date().toISOString(),
+            discPct: cur.discPct,
+            total: cur.grandTotal,
+            itemCount: cart.length,
+            patientName: document.getElementById('chk-patient').value.trim(),
+            patientPhone: document.getElementById('chk-phone').value.trim(),
+            doctorName: document.getElementById('chk-doctor').value.trim(),
+            items: JSON.parse(JSON.stringify(cart))
+          });
+        }
+        appState.heldBills = appState.heldBills.filter(x => x.id !== id);
+        cart = JSON.parse(JSON.stringify(hb.items));
+        document.getElementById('chk-disc').value = hb.discPct || 0;
+        document.getElementById('chk-patient').value = hb.patientName || '';
+        document.getElementById('chk-phone').value = hb.patientPhone || '';
+        document.getElementById('chk-doctor').value = hb.doctorName || '';
+        await saveState();
+        document.getElementById('held-bills-sheet').classList.add('hidden');
+        updateHeldBadge();
+        updateFloatingCartBar();
+        openCartSheet();
+        showToast(`Resumed "${hb.note}"`, 'success');
+      };
+
+      if (cart.length > 0) {
+        openConfirm('Active Cart Has Items', 'Park your current active cart and resume this held bill?', () => doLoad(true));
+      } else {
+        await doLoad(false);
+      }
+    }
+
+    async function deleteHeldBill(id) {
+      appState.heldBills = appState.heldBills.filter(x => x.id !== id);
+      await saveState();
+      updateHeldBadge();
+      openHeldBillsSheet();
+      showToast('Held bill deleted.', 'warning');
     }
 
     // =========================================================================
@@ -1941,7 +2194,7 @@
         html.push(`<div class="bg-white rounded-2xl border border-slate-200 p-3 space-y-1.5 text-xs">
           <div class="flex justify-between items-start gap-2">
             <div><strong class="text-sm text-slate-900">${esc(m.name)}</strong> <span class="text-slate-400">(${m.gst}% GST)</span><div class="text-[11px] text-slate-500">${esc(m.salt)} • Rack ${esc(m.rack || '-')}</div></div>
-            <div class="flex items-center gap-1.5"><span class="px-2 py-0.5 rounded font-extrabold ${isOut ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}">${fmtStock(tot, m.unitsPerStrip)}</span><button onclick="requireOwner(()=>openMedModal('${m.id}'))" class="px-2 py-0.5 rounded bg-slate-100 font-bold">Edit</button></div>
+            <div class="flex items-center gap-1"><button onclick="togglePinMed('${m.id}')" title="Pin to Fast-Movers" class="px-1.5 py-0.5 rounded ${m.pinned ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-400'} font-bold">★</button><span class="px-2 py-0.5 rounded font-extrabold ${isOut ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}">${fmtStock(tot, m.unitsPerStrip)}</span><button onclick="requireOwner(()=>openMedModal('${m.id}'))" class="px-2 py-0.5 rounded bg-slate-100 font-bold">Edit</button></div>
           </div>
           ${(m.batches || []).map(b => `<div class="flex justify-between font-mono text-[11px] bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg"><span>B:${esc(b.batchNo)} E:${b.expiry}</span><span>${isOwnerMode ? `PTR ₹${b.ptr} | ` : ''}MRP ₹${b.mrp} • <strong>${fmtStock(b.unitStock, m.unitsPerStrip)}</strong></span></div>`).join('')}
         </div>`);
@@ -2453,7 +2706,7 @@
       r.readAsText(f);
     }
     async function clearAllData() {
-      appState = { storeSettings: { ...appState.storeSettings }, medicines: [], sales: [], purchases: [], khataCustomers: [], khataEntries: [], distributors: [], distributorInvoices: [], expiryReturns: [], returnCounter: 1, invoiceCounter: 1001 };
+      appState = { storeSettings: { ...appState.storeSettings }, medicines: [], sales: [], purchases: [], khataCustomers: [], khataEntries: [], distributors: [], distributorInvoices: [], expiryReturns: [], heldBills: [], returnCounter: 1, invoiceCounter: 1001 };
       cart = []; await saveState(); switchTab('pos'); showToast('All demo data cleared!', 'success');
     }
   </script>
